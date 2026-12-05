@@ -73,8 +73,8 @@ saveForma3DProject(clean, 'projects/drilled-block.forma3d.json', { name: 'drille
   - `createTextGeometryFromBase(text, font, options)`
 - **Mesh Operations (`src/geometry.js`)**:
   - `pushPullGeometry(geometry, regionTriangles, distance)`
-  - `cutPlaneGeometry(geometry, axis, coordinate, keepSide, { cap })` (Split / side cut)
-  - `removeMiddleSectionGeometry(geometry, axis, centerCoord, removeLength)` (Shorten & close gap)
+  - `cutPlaneGeometry(geometry, { axis: 'z', position: 0, keepSide: 'positive', cap: true })` (returns `{ geometry, report }`)
+  - `removeMiddleSectionGeometry(geometry, { axis: 'x', start, end, cap: true })` (Shorten & close gap, returns `{ geometry, report }`)
   - `hollowGeometry(geometry, wallThickness)` (Inward shell)
   - `repairMeshGeometry(geometry, options)` (Weld vertices, remove degenerate triangles, planarize, close small holes)
   - `collectConnectedComponents(geometry)` / `extractTrianglesFromGeometry(geometry, triangles)`

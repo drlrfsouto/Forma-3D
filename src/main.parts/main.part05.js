@@ -1057,4 +1057,17 @@ createExample();
 updateInspector();
 applyLanguage(localStorage.getItem('forma3d-language') ?? 'en');
 
+async function loadDefaultWorkspaceProject() {
+  try {
+    const response = await fetch('./default-project.forma3d.json', { cache: 'no-store' });
+    if (!response.ok) return;
+    const text = await response.text();
+    const file = new File([text], 'suporte-toalha-natal.forma3d.json', { type: 'application/json' });
+    await openProject(file);
+  } catch {
+    // Keep standard starter cube if no default project exists
+  }
+}
+
+loadDefaultWorkspaceProject();
 requestRender();
