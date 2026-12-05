@@ -1,0 +1,1263 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f1eb" />
+    <title>Forma3D - Editor STL</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" focusable="false">
+            <g class="logo-wire">
+              <path d="M32 5 55 18.5v27L32 59 9 45.5v-27Z" />
+              <path d="M32 5v18.5M32 40.5V59M9 18.5l23 13.5 23-13.5M9 45.5l23-13.5 23 13.5" />
+              <path d="M9 18.5v27M55 18.5v27" />
+              <circle cx="32" cy="5" r="3.2" />
+              <circle cx="55" cy="18.5" r="3.2" />
+              <circle cx="55" cy="45.5" r="3.2" />
+              <circle cx="32" cy="59" r="3.2" />
+              <circle cx="9" cy="45.5" r="3.2" />
+              <circle cx="9" cy="18.5" r="3.2" />
+            </g>
+            <g class="logo-core">
+              <path d="M32 23.5 43 30l-11 6.5L21 30Z" />
+              <path d="M21 30 32 36.5v13L21 43Z" />
+              <path d="M43 30 32 36.5v13L43 43Z" />
+            </g>
+          </svg>
+        </span>
+        <strong class="brand-wordmark"><span>Forma</span><span>3D</span></strong>
+      </div>
+      <div class="topbar-file">
+        <button id="file-info-button" class="topbar-file-name" type="button" aria-haspopup="true" aria-expanded="false">
+          <span id="file-name">Modello senza titolo</span>
+          <span id="file-complexity-badge" class="file-complexity-badge" hidden>Leggero</span>
+        </button>
+        <div id="file-info-popover" class="file-info-popover" hidden>
+          <strong id="file-info-title">Informazioni modello</strong>
+          <div id="file-info-details"></div>
+          <p id="file-info-message"></p>
+        </div>
+      </div>
+      <nav class="file-actions" aria-label="Azioni file">
+        <button id="open-file" class="top-button">
+          <span class="button-icon">O</span> Apri STL
+        </button>
+        <button id="remove-model" class="top-button danger">
+          <span class="button-icon">X</span> Rimuovi modello
+        </button>
+        <div class="top-menu">
+          <button id="options-menu-button" class="top-button" type="button" aria-haspopup="true" aria-expanded="false">
+            Opzioni <span class="menu-caret" aria-hidden="true">›</span>
+          </button>
+          <div id="options-menu" class="top-menu-panel" hidden>
+            <label for="language-select">Lingua</label>
+            <select id="language-select">
+              <option value="en">🇬🇧 English</option>
+              <option value="it">🇮🇹 Italiano</option>
+            </select>
+            <button id="repair-model" class="top-button" type="button">
+              <span class="button-icon">R</span> Ripara mesh
+            </button>
+            <button id="open-project" class="top-button" type="button">
+              <span class="button-icon">P</span> Apri progetto
+            </button>
+            <button id="save-project" class="top-button" type="button">
+              <span class="button-icon">S</span> Salva progetto
+            </button>
+            <button id="export-file" class="top-button primary" type="button">
+              <span class="button-icon">E</span> Esporta STL
+            </button>
+            <button id="export-obj" class="top-button" type="button">
+              <span class="button-icon">O</span> Esporta OBJ
+            </button>
+            <button id="export-selection" class="top-button" type="button">
+              <span class="button-icon">X</span> Esporta selezione
+            </button>
+          </div>
+        </div>
+        <button id="help-button" class="top-button help-button" type="button" aria-haspopup="dialog" aria-expanded="false">
+          <span class="button-icon">?</span> Help
+        </button>
+        <div id="help-popover" class="help-popover" role="dialog" aria-modal="false" aria-labelledby="help-title" hidden>
+          <div class="help-heading">
+            <div>
+              <span class="eyebrow">HELP</span>
+              <h2 id="help-title">Comandi rapidi</h2>
+            </div>
+            <button id="help-close" class="icon-button" type="button" aria-label="Chiudi">x</button>
+          </div>
+          <p id="help-intro">I comandi principali restano sempre locali nel browser. Usa mouse e scorciatoie per modellare piu velocemente.</p>
+          <div class="help-grid">
+            <article class="help-card">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l10 9-5 1.2L8 20z"/><path d="M12 14l4 5"/></svg>
+              <div>
+                <h3>Selezione</h3>
+                <p>Click singolo seleziona una faccia. Doppio click seleziona il corpo intero.</p>
+              </div>
+            </article>
+            <article class="help-card">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8a8 8 0 0113-2l2-2v6h-6l2-2a5.5 5.5 0 10.5 8"/><path d="M9 12l3-3 3 3-3 3z"/></svg>
+              <div>
+                <h3>Navigazione</h3>
+                <p>Rotellina premuta orbita, rotellina zooma, tasto destro fa panoramica.</p>
+              </div>
+            </article>
+            <article class="help-card">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12M9 7v12m6-12v12M10 4h4l1 3H9z"/><path d="M7 7l1 13h8l1-13"/></svg>
+              <div>
+                <h3>Modifica rapida</h3>
+                <p>Canc elimina selezione o anteprima. Ctrl+Z annulla la modifica, Ctrl+Y o Ctrl+Shift+Z rifai.</p>
+              </div>
+            </article>
+            <article class="help-card">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16l8 4 8-4V8l-8-4-8 4z"/><path d="M4 8l8 4 8-4M12 12v8"/><circle cx="18" cy="6" r="2.5"/></svg>
+              <div>
+                <h3>Spingi/Tira</h3>
+                <p>Seleziona una faccia, inserisci una distanza oppure trascina la sfera visuale.</p>
+              </div>
+            </article>
+            <article class="help-card">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><path d="M7 5v4M13 10v4M18 15v4"/></svg>
+              <div>
+                <h3>Oggetti</h3>
+                <p>Il pannello Oggetti permette selezione, rinomina, esportazione e cancellazione dei corpi.</p>
+              </div>
+            </article>
+            <article class="help-card">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 4v16M17 4v16"/><path d="M9 12h6"/><path d="M12 9l3 3-3 3"/></svg>
+              <div>
+                <h3>Accorcia</h3>
+                <p>Lavora sul corpo selezionato. Attiva Applica a tutto il file per tagliare l'intera mesh.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+        <input id="file-input" type="file" accept=".stl" hidden />
+        <input id="project-input" type="file" accept=".forma3d.json,.json" hidden />
+      </nav>
+    </header>
+
+    <main id="workspace">
+      <aside class="toolbar" aria-label="Strumenti">
+        <button class="tool active" data-tool="select" title="Seleziona (Spazio)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l13 9-7 1.5L8 20z"/></svg>
+          <span>Seleziona</span>
+        </button>
+        <button class="tool" data-tool="pushpull" title="Spingi/Tira (P)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7-4 7 4-7 4zM5 13l7 4 7-4v5l-7 4-7-4z"/><path d="M12 13V5"/></svg>
+          <span>Spingi/Tira</span>
+        </button>
+        <div class="tool-menu">
+          <button class="tool tool-menu-trigger" type="button" title="Solidi">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l7-4 7 4v8l-7 4-7-4z"/><path d="M5 8l7 4 7-4M12 12v8"/></svg>
+            <span data-menu-label="solids">Solidi</span>
+            <i aria-hidden="true">›</i>
+          </button>
+          <div class="tool-submenu">
+            <button class="tool compact" data-tool="box" title="Parallelepipedo (B)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l7-4 7 4v8l-7 4-7-4z"/><path d="M5 8l7 4 7-4M12 12v8"/></svg>
+              <span>Box</span>
+            </button>
+            <button class="tool compact" data-tool="cylinder" title="Cilindro (C)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="6" ry="3"/><path d="M6 6v12c0 1.7 2.7 3 6 3s6-1.3 6-3V6"/><ellipse cx="12" cy="18" rx="6" ry="3"/></svg>
+              <span>Cilindro</span>
+            </button>
+            <button class="tool compact" data-tool="cone" title="Cono (V)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L5 18"/><path d="M12 3l7 15"/><ellipse cx="12" cy="18" rx="7" ry="3"/></svg>
+              <span>Cono</span>
+            </button>
+            <button class="tool compact" data-tool="pyramid" title="Piramide (I)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L4 18h16z"/><path d="M12 3l2 15M4 18l10 3 6-3"/></svg>
+              <span>Piramide</span>
+            </button>
+            <button class="tool compact" data-tool="gear" title="Ingranaggio (K)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+              <span>Ingranaggio</span>
+            </button>
+            <button class="tool compact" data-tool="text" title="Testo 3D (A)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M12 6v13M9 19h6"/></svg>
+              <span>Testo 3D</span>
+            </button>
+          </div>
+        </div>
+        <div class="tool-menu">
+          <button class="tool tool-menu-trigger" type="button" title="Operazioni booleane">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l7-4 7 4v8l-7 4-7-4z"/><path d="M14 11h7M18 8l3 3-3 3"/></svg>
+            <span data-menu-label="booleans">Booleane</span>
+            <i aria-hidden="true">›</i>
+          </button>
+          <div class="tool-submenu">
+            <button class="tool compact" data-tool="cut" title="Sottrai solido (T)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l7-4 7 4v8l-7 4-7-4z"/><path d="M15 12h6"/></svg>
+              <span>Sottrai</span>
+            </button>
+            <button class="tool compact" data-tool="shorten" title="Accorcia / taglia (X)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><path d="M8 4v16M16 4v16"/><path d="M10 12h8M15 9l3 3-3 3"/></svg>
+              <span>Accorcia</span>
+            </button>
+            <button class="tool compact" data-tool="split" title="Taglia e separa">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h6v14H5zM13 5h6v14h-6z"/><path d="M12 3v18"/></svg>
+              <span>Separa</span>
+            </button>
+            <button class="tool compact" data-tool="hollow" title="Svuota modello (U)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M8 10l4-2 4 2v4l-4 2-4-2z"/><path d="M12 8v8"/></svg>
+              <span>Svuota</span>
+            </button>
+            <button class="tool compact" data-tool="hole" title="Foro (H)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>Foro</span>
+            </button>
+            <button class="tool compact" data-tool="movehole" title="Sposta foro (F)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="3"/><circle cx="17" cy="12" r="3"/><path d="M11 12h3M14 9l3 3-3 3"/></svg>
+              <span>Sposta foro</span>
+            </button>
+          </div>
+        </div>
+        <div class="tool-menu">
+          <button class="tool tool-menu-trigger" type="button" title="Strumenti 2D">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16M6 16l5-10 4 7 3-4"/><circle cx="6" cy="16" r="1.5"/><circle cx="18" cy="9" r="1.5"/></svg>
+            <span data-menu-label="twoD">2D</span>
+            <i aria-hidden="true">&rsaquo;</i>
+          </button>
+          <div class="tool-submenu">
+            <button class="tool compact" data-tool="line" title="Linea (L)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18L9 8l5 5 6-7"/><circle cx="4" cy="18" r="2"/><circle cx="9" cy="8" r="2"/><circle cx="14" cy="13" r="2"/><circle cx="20" cy="6" r="2"/></svg>
+              <span>Linea</span>
+            </button>
+            <button class="tool compact" data-tool="plane" title="Piani (N)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4-8 4z"/><path d="M4 8v6l8 4 8-4V8"/></svg>
+              <span>Piani</span>
+            </button>
+            <button class="tool compact" data-tool="joint" title="Incastro (J)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10v-4l3-5c-2-2-5-3-8-3S6 7 4 9l3 5z"/><path d="M9 18v3h6v-3"/></svg>
+              <span>Incastro</span>
+            </button>
+          </div>
+        </div>
+        <button class="tool" data-tool="measure" title="Misura (M)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17L17 4l3 3L7 20z"/><path d="M9 15l-2-2M12 12l-2-2M15 9l-2-2"/></svg>
+          <span>Misura</span>
+        </button>
+        <button class="tool" data-tool="transform" title="Trasforma (G)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>
+          <span>Trasforma</span>
+        </button>
+        <div class="tool-divider"></div>
+        <button class="tool" data-tool="orbit" title="Orbita (O)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8a8 8 0 0113-2l2-2v6h-6l2-2a5.5 5.5 0 10.5 8"/><path d="M9 12l3-3 3 3-3 3z"/></svg>
+          <span>Orbita</span>
+        </button>
+        <button class="tool" data-tool="pan" title="Panoramica">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V6a1.5 1.5 0 013 0v4-6a1.5 1.5 0 013 0v6-5a1.5 1.5 0 013 0v6-3a1.5 1.5 0 013 0v6c0 4-2.8 7-7 7-2.5 0-4.5-1.2-6-3l-2-3a1.5 1.5 0 012.3-1.9L8 15z"/></svg>
+          <span>Panoramica</span>
+        </button>
+        <button class="tool" data-tool="zoomfit" title="Inquadra tutto">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M14.5 14.5L21 21M7 10h6M10 7v6"/></svg>
+          <span>Inquadra</span>
+        </button>
+        <div class="tool-divider tool-divider-bottom"></div>
+        <button id="objects-toggle" class="tool" type="button" title="Oggetti">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><path d="M7 5v4M13 10v4M18 15v4"/></svg>
+          <span>Oggetti</span>
+        </button>
+        <button id="history-toggle" class="tool" type="button" title="Storia" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h10M5 12h14M5 19h8"/><path d="M17 4l3 3-3 3"/></svg>
+          <span>Storia</span>
+        </button>
+      </aside>
+
+      <section id="viewport" aria-label="Area di modellazione 3D">
+        <canvas id="canvas"></canvas>
+        <aside id="objects-drawer" class="objects-drawer" aria-label="Pannello oggetti" aria-hidden="true">
+          <div class="objects-drawer-heading">
+            <div>
+              <span class="eyebrow">MODEL</span>
+              <strong>Objects</strong>
+            </div>
+            <button id="objects-close" class="icon-button" type="button" aria-label="Chiudi">x</button>
+          </div>
+          <div class="objects-drawer-summary">
+            <span id="objects-count">0</span>
+            <span>connected bodies</span>
+          </div>
+          <div id="objects-list" class="objects-list">
+            <span>No bodies</span>
+          </div>
+        </aside>
+        <aside id="pattern-drawer" class="pattern-drawer" aria-label="Pattern object" aria-hidden="true">
+          <div class="objects-drawer-heading">
+            <div>
+              <span class="eyebrow">PATTERN</span>
+              <strong>Duplicate</strong>
+            </div>
+            <button id="pattern-close" class="icon-button" type="button" aria-label="Chiudi">x</button>
+          </div>
+          <div class="pattern-panel">
+            <small id="pattern-target">Select an object from Objects.</small>
+            <label for="pattern-type">Tipo copia</label>
+            <select id="pattern-type">
+              <option value="linear">Lineare</option>
+              <option value="circular">Circolare</option>
+            </select>
+            <label for="pattern-count">Numero copie</label>
+            <div class="field-with-unit">
+              <input id="pattern-count" type="text" inputmode="numeric" min="1" step="1" value="2" />
+              <span>x</span>
+            </div>
+            <div id="pattern-linear-fields" class="offset-grid">
+              <label for="pattern-x" class="axis-x">Distanza X</label>
+              <div class="field-with-unit">
+                <input id="pattern-x" type="text" inputmode="decimal" step="0.1" value="20" />
+                <span>mm</span>
+              </div>
+              <label for="pattern-y" class="axis-y">Distanza Y</label>
+              <div class="field-with-unit">
+                <input id="pattern-y" type="text" inputmode="decimal" step="0.1" value="0" />
+                <span>mm</span>
+              </div>
+              <label for="pattern-z" class="axis-z">Distanza Z</label>
+              <div class="field-with-unit">
+                <input id="pattern-z" type="text" inputmode="decimal" step="0.1" value="0" />
+                <span>mm</span>
+              </div>
+            </div>
+            <div id="pattern-circular-fields" class="offset-grid" hidden>
+              <label for="pattern-radius">Raggio</label>
+              <div class="field-with-unit">
+                <input id="pattern-radius" type="text" inputmode="decimal" min="0.1" step="0.1" value="30" />
+                <span>mm</span>
+              </div>
+              <label for="pattern-axis">Asse</label>
+              <select id="pattern-axis">
+                <option value="z" selected>Z</option>
+                <option value="x">X</option>
+                <option value="y">Y</option>
+              </select>
+            </div>
+            <small id="pattern-readout">Crea copie leggere del corpo selezionato e le aggiunge al modello.</small>
+            <button id="apply-pattern" type="button" class="action-button">Crea pattern</button>
+          </div>
+        </aside>
+        <aside id="history-drawer" class="history-drawer" aria-label="Pannello storia" aria-hidden="true">
+          <div class="history-drawer-heading">
+            <div>
+              <span class="eyebrow">HISTORY</span>
+              <strong>History</strong>
+            </div>
+            <button id="history-close" class="icon-button" type="button" aria-label="Chiudi">x</button>
+          </div>
+          <div class="history-drawer-summary">
+            <span id="history-count">0</span>
+            <span>actions</span>
+          </div>
+          <div id="history-list" class="history-list">
+            <span>No changes</span>
+          </div>
+        </aside>
+        <div id="hint" class="hint">
+          Clic sinistro: seleziona · Rotellina premuta: orbita · Rotellina: zoom · Tasto destro: panoramica
+        </div>
+        <div class="view-cube" aria-label="Viste modello">
+          <button data-view="top">ALTO</button>
+          <button data-view="front">FRONTE</button>
+          <button data-view="iso">3D</button>
+        </div>
+        <div class="axis-labels" aria-hidden="true">
+          <span class="axis x">X</span>
+          <span class="axis y">Y</span>
+          <span class="axis z">Z</span>
+        </div>
+      </section>
+
+      <aside id="inspector" class="inspector">
+        <div class="inspector-heading">
+          <div>
+            <span class="eyebrow">STRUMENTO</span>
+            <h2 id="panel-title">Seleziona</h2>
+          </div>
+          <button id="close-panel" class="icon-button" aria-label="Chiudi">x</button>
+        </div>
+        <p id="panel-description">Clicca una superficie del modello per selezionarla.</p>
+
+        <form id="select-form" class="tool-form" hidden>
+          <div class="select-instructions">
+            <strong>Click singolo</strong>
+            <small>Seleziona una faccia del modello.</small>
+            <strong>Doppio click</strong>
+            <small>Seleziona l'intero corpo cliccato.</small>
+          </div>
+          <select id="selection-mode" hidden aria-hidden="true" tabindex="-1">
+            <option value="face">Faccia</option>
+            <option value="object">Oggetto</option>
+          </select>
+        </form>
+
+        <form id="pushpull-form" class="tool-form" hidden>
+          <label for="pushpull-distance">Distanza</label>
+          <div class="field-with-unit">
+            <input id="pushpull-distance" type="text" inputmode="decimal" step="0.1" value="5" />
+            <span>mm</span>
+          </div>
+          <small>Valore positivo: tira. Valore negativo: spingi.</small>
+          <div class="toggle-row single">
+            <label><input id="pushpull-visual-handle" type="checkbox" /> Controllo visuale</label>
+          </div>
+          <small id="pushpull-visual-help" hidden>Seleziona una faccia e trascina la sfera. Shift aggancia a 1 mm, Esc annulla.</small>
+          <button type="submit" class="action-button">Applica Spingi/Tira</button>
+        </form>
+
+        <form id="hole-form" class="tool-form hole-form" hidden>
+          <div class="hole-readout">
+            <span>Centro foro</span>
+            <strong id="hole-create-info">Nessun punto selezionato</strong>
+            <small id="hole-create-axis">Clicca una superficie per impostare centro e direzione.</small>
+          </div>
+          <label for="hole-diameter">Diametro</label>
+          <div class="field-with-unit">
+            <input id="hole-diameter" type="text" inputmode="decimal" min="0.2" step="0.1" value="8" />
+            <span>mm</span>
+          </div>
+          <label for="hole-depth">Profondita</label>
+          <div class="field-with-unit">
+            <input id="hole-depth" type="text" inputmode="decimal" min="0.2" step="0.1" value="20" />
+            <span>mm</span>
+          </div>
+          <div class="offset-grid">
+            <label for="hole-offset-x" class="axis-x">Spostamento X</label>
+            <div class="field-with-unit">
+              <input id="hole-offset-x" type="text" inputmode="decimal" step="0.1" value="0" disabled />
+              <span>mm</span>
+            </div>
+            <label for="hole-offset-y" class="axis-y">Spostamento Y</label>
+            <div class="field-with-unit">
+              <input id="hole-offset-y" type="text" inputmode="decimal" step="0.1" value="0" disabled />
+              <span>mm</span>
+            </div>
+            <label for="hole-offset-z" class="axis-z">Spostamento Z</label>
+            <div class="field-with-unit">
+              <input id="hole-offset-z" type="text" inputmode="decimal" step="0.1" value="0" disabled />
+              <span>mm</span>
+            </div>
+          </div>
+          <small id="hole-create-help">Il foro parte dal punto scelto e procede dentro il pezzo.</small>
+          <button id="apply-hole" type="button" class="action-button" disabled>Crea foro</button>
+          <button id="reset-hole" type="button" class="secondary-button">Ricomincia</button>
+        </form>
+
+        <form id="move-hole-form" class="tool-form move-hole-form" hidden>
+          <div class="hole-readout">
+            <span>Foro riconosciuto</span>
+            <strong id="move-hole-info">Nessun foro selezionato</strong>
+            <small id="move-hole-axis">Clicca la parete interna del foro.</small>
+          </div>
+          <div class="offset-grid">
+            <label for="move-hole-x" class="axis-x">Spostamento X</label>
+            <div class="field-with-unit">
+              <input id="move-hole-x" type="text" inputmode="decimal" step="0.1" value="0" disabled />
+              <span>mm</span>
+            </div>
+            <label for="move-hole-y" class="axis-y">Spostamento Y</label>
+            <div class="field-with-unit">
+              <input id="move-hole-y" type="text" inputmode="decimal" step="0.1" value="0" disabled />
+              <span>mm</span>
+            </div>
+            <label for="move-hole-z" class="axis-z">Spostamento Z</label>
+            <div class="field-with-unit">
+              <input id="move-hole-z" type="text" inputmode="decimal" step="0.1" value="0" disabled />
+              <span>mm</span>
+            </div>
+          </div>
+          <small id="move-hole-help">Dopo aver scelto il foro, clicca il nuovo centro sulla piastra.</small>
+          <button id="apply-move-hole" type="submit" class="action-button" disabled>Sposta il foro</button>
+          <button id="reset-move-hole" type="button" class="secondary-button">Ricomincia</button>
+        </form>
+
+        <form id="box-form" class="tool-form primitive-form" hidden>
+          <div class="hole-readout">
+            <span>Punto di appoggio</span>
+            <strong id="box-info">Clicca dove vuoi appoggiare il parallelepipedo.</strong>
+            <small>Si aggancia a vertici vicini o alla griglia da 1 mm.</small>
+          </div>
+          <label for="box-operation">Operazione</label>
+          <select id="box-operation">
+            <option value="add">Somma al solido</option>
+            <option value="subtract">Sottrai dal solido</option>
+          </select>
+          <div class="offset-grid">
+            <label for="box-width" class="axis-x">Larghezza X</label>
+            <div class="field-with-unit">
+              <input id="box-width" type="text" inputmode="decimal" min="0.1" step="0.1" value="30" />
+              <span>mm</span>
+            </div>
+            <label for="box-depth" class="axis-y">Profondita Y</label>
+            <div class="field-with-unit">
+              <input id="box-depth" type="text" inputmode="decimal" min="0.1" step="0.1" value="30" />
+              <span>mm</span>
+            </div>
+            <label for="box-height" class="axis-z">Altezza Z</label>
+            <div class="field-with-unit">
+              <input id="box-height" type="text" inputmode="decimal" min="0.1" step="0.1" value="10" />
+              <span>mm</span>
+            </div>
+            <label for="box-offset-x" class="axis-x">Spostamento X</label>
+            <div class="field-with-unit">
+              <input id="box-offset-x" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+            <label for="box-offset-y" class="axis-y">Spostamento Y</label>
+            <div class="field-with-unit">
+              <input id="box-offset-y" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+            <label for="box-offset-z" class="axis-z">Spostamento Z</label>
+            <div class="field-with-unit">
+              <input id="box-offset-z" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+          </div>
+          <small>Il punto cliccato e' il centro della base. Arancione sottrae, verde somma.</small>
+          <button id="apply-box" type="button" class="action-button" disabled>Applica box</button>
+          <button id="reset-box" type="button" class="secondary-button">Ricomincia</button>
+        </form>
+
+        <form id="cylinder-form" class="tool-form primitive-form" hidden>
+          <div class="hole-readout">
+            <span>Centro base</span>
+            <strong id="cylinder-info">Clicca dove vuoi appoggiare il cilindro.</strong>
+            <small>Asse su faccia usa la normale della superficie cliccata.</small>
+          </div>
+          <label for="cylinder-operation">Operazione</label>
+          <select id="cylinder-operation">
+            <option value="add">Somma al solido</option>
+            <option value="subtract">Sottrai dal solido</option>
+          </select>
+          <label for="cylinder-axis">Asse</label>
+          <select id="cylinder-axis">
+            <option value="face">Asse della faccia</option>
+            <option value="z">Asse Z</option>
+            <option value="x">Asse X</option>
+            <option value="y">Asse Y</option>
+          </select>
+          <label for="cylinder-diameter">Diametro</label>
+          <div class="field-with-unit">
+            <input id="cylinder-diameter" type="text" inputmode="decimal" min="0.1" step="0.1" value="12" />
+            <span>mm</span>
+          </div>
+          <label for="cylinder-height">Altezza / profondita</label>
+          <div class="field-with-unit">
+            <input id="cylinder-height" type="text" inputmode="decimal" min="0.1" step="0.1" value="20" />
+            <span>mm</span>
+          </div>
+          <div class="offset-grid">
+            <label for="cylinder-offset-x" class="axis-x">Spostamento X</label>
+            <div class="field-with-unit">
+              <input id="cylinder-offset-x" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+            <label for="cylinder-offset-y" class="axis-y">Spostamento Y</label>
+            <div class="field-with-unit">
+              <input id="cylinder-offset-y" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+            <label for="cylinder-offset-z" class="axis-z">Spostamento Z</label>
+            <div class="field-with-unit">
+              <input id="cylinder-offset-z" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+          </div>
+          <button id="apply-cylinder" type="button" class="action-button" disabled>Applica cilindro</button>
+          <button id="reset-cylinder" type="button" class="secondary-button">Ricomincia</button>
+        </form>
+
+        <form id="cone-form" class="tool-form primitive-form" hidden>
+          <div class="hole-readout">
+            <span>Centro base</span>
+            <strong id="cone-info">Clicca dove vuoi appoggiare il cono.</strong>
+            <small>Asse su faccia usa la normale della superficie cliccata.</small>
+          </div>
+          <label for="cone-operation">Operazione</label>
+          <select id="cone-operation">
+            <option value="add">Somma al solido</option>
+            <option value="subtract">Sottrai dal solido</option>
+          </select>
+          <label for="cone-axis">Asse</label>
+          <select id="cone-axis">
+            <option value="face">Asse della faccia</option>
+            <option value="z">Asse Z</option>
+            <option value="x">Asse X</option>
+            <option value="y">Asse Y</option>
+          </select>
+          <label for="cone-diameter">Diametro base</label>
+          <div class="field-with-unit">
+            <input id="cone-diameter" type="text" inputmode="decimal" min="0.1" step="0.1" value="16" />
+            <span>mm</span>
+          </div>
+          <label for="cone-height">Altezza</label>
+          <div class="field-with-unit">
+            <input id="cone-height" type="text" inputmode="decimal" min="0.1" step="0.1" value="24" />
+            <span>mm</span>
+          </div>
+          <div class="offset-grid">
+            <label for="cone-offset-x" class="axis-x">Spostamento X</label>
+            <div class="field-with-unit">
+              <input id="cone-offset-x" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+            <label for="cone-offset-y" class="axis-y">Spostamento Y</label>
+            <div class="field-with-unit">
+              <input id="cone-offset-y" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+            <label for="cone-offset-z" class="axis-z">Spostamento Z</label>
+            <div class="field-with-unit">
+              <input id="cone-offset-z" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+          </div>
+          <button id="apply-cone" type="button" class="action-button" disabled>Applica cono</button>
+          <button id="reset-cone" type="button" class="secondary-button">Ricomincia</button>
+        </form>
+
+        <form id="pyramid-form" class="tool-form primitive-form" hidden>
+          <div class="hole-readout">
+            <span>Centro base</span>
+            <strong id="pyramid-info">Clicca dove vuoi appoggiare la piramide.</strong>
+            <small>La base rettangolare resta centrata sul punto scelto.</small>
+          </div>
+          <label for="pyramid-operation">Operazione</label>
+          <select id="pyramid-operation">
+            <option value="add">Somma al solido</option>
+            <option value="subtract">Sottrai dal solido</option>
+          </select>
+          <label for="pyramid-axis">Asse</label>
+          <select id="pyramid-axis">
+            <option value="face">Asse della faccia</option>
+            <option value="z">Asse Z</option>
+            <option value="x">Asse X</option>
+            <option value="y">Asse Y</option>
+          </select>
+          <div class="offset-grid">
+            <label for="pyramid-width" class="axis-x">Base X</label>
+            <div class="field-with-unit">
+              <input id="pyramid-width" type="text" inputmode="decimal" min="0.1" step="0.1" value="24" />
+              <span>mm</span>
+            </div>
+            <label for="pyramid-depth" class="axis-y">Base Y</label>
+            <div class="field-with-unit">
+              <input id="pyramid-depth" type="text" inputmode="decimal" min="0.1" step="0.1" value="24" />
+              <span>mm</span>
+            </div>
+            <label for="pyramid-height" class="axis-z">Altezza</label>
+            <div class="field-with-unit">
+              <input id="pyramid-height" type="text" inputmode="decimal" min="0.1" step="0.1" value="20" />
+              <span>mm</span>
+            </div>
+          </div>
+          <div class="offset-grid">
+            <label for="pyramid-offset-x" class="axis-x">Spostamento X</label>
+            <div class="field-with-unit">
+              <input id="pyramid-offset-x" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+            <label for="pyramid-offset-y" class="axis-y">Spostamento Y</label>
+            <div class="field-with-unit">
+              <input id="pyramid-offset-y" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+            <label for="pyramid-offset-z" class="axis-z">Spostamento Z</label>
+            <div class="field-with-unit">
+              <input id="pyramid-offset-z" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+          </div>
+          <button id="apply-pyramid" type="button" class="action-button" disabled>Applica piramide</button>
+          <button id="reset-pyramid" type="button" class="secondary-button">Ricomincia</button>
+        </form>
+
+        <form id="gear-form" class="tool-form primitive-form" hidden>
+          <div class="hole-readout">
+            <span>Centro base</span>
+            <strong id="gear-info">Clicca dove vuoi appoggiare l'ingranaggio.</strong>
+            <small>Profilo semplificato e aggiunto senza booleane per evitare blocchi del browser.</small>
+          </div>
+          <label for="gear-operation">Modalita</label>
+          <select id="gear-operation">
+            <option value="append">Aggiungi come corpo separato</option>
+          </select>
+          <label for="gear-axis">Asse</label>
+          <select id="gear-axis">
+            <option value="face">Asse della faccia</option>
+            <option value="z">Asse Z</option>
+            <option value="x">Asse X</option>
+            <option value="y">Asse Y</option>
+          </select>
+          <div class="offset-grid">
+            <label for="gear-teeth">Numero denti</label>
+            <div class="field-with-unit">
+              <input id="gear-teeth" type="text" inputmode="decimal" min="6" max="80" step="1" value="24" />
+              <span>n</span>
+            </div>
+            <label for="gear-module">Modulo</label>
+            <div class="field-with-unit">
+              <input id="gear-module" type="text" inputmode="decimal" min="0.2" step="0.1" value="2" />
+              <span>mm</span>
+            </div>
+            <label for="gear-width">Spessore</label>
+            <div class="field-with-unit">
+              <input id="gear-width" type="text" inputmode="decimal" min="0.5" step="0.1" value="8" />
+              <span>mm</span>
+            </div>
+            <label for="gear-bore">Foro centrale</label>
+            <div class="field-with-unit">
+              <input id="gear-bore" type="text" inputmode="decimal" min="0" step="0.1" value="5" />
+              <span>mm</span>
+            </div>
+            <label for="gear-hub-diameter">Diametro mozzo</label>
+            <div class="field-with-unit">
+              <input id="gear-hub-diameter" type="text" inputmode="decimal" min="0" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+            <label for="gear-hub-width">Altezza mozzo</label>
+            <div class="field-with-unit">
+              <input id="gear-hub-width" type="text" inputmode="decimal" min="0.5" step="0.1" value="10" />
+              <span>mm</span>
+            </div>
+            <label for="gear-backlash">Gioco</label>
+            <div class="field-with-unit">
+              <input id="gear-backlash" type="text" inputmode="decimal" min="0" step="0.05" value="0.15" />
+              <span>mm</span>
+            </div>
+          </div>
+          <label for="gear-quality">Qualita</label>
+          <select id="gear-quality">
+            <option value="low">Bassa</option>
+            <option value="medium" selected>Media</option>
+            <option value="high">Alta</option>
+          </select>
+          <div class="offset-grid">
+            <label for="gear-offset-x" class="axis-x">Spostamento X</label>
+            <div class="field-with-unit">
+              <input id="gear-offset-x" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+            <label for="gear-offset-y" class="axis-y">Spostamento Y</label>
+            <div class="field-with-unit">
+              <input id="gear-offset-y" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+            <label for="gear-offset-z" class="axis-z">Spostamento Z</label>
+            <div class="field-with-unit">
+              <input id="gear-offset-z" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+          </div>
+          <small>Il gioco riduce l'ampiezza angolare dei denti. Per stabilita, il massimo e' 80 denti.</small>
+          <button id="apply-gear" type="button" class="action-button" disabled>Applica ingranaggio</button>
+          <button id="reset-gear" type="button" class="secondary-button">Ricomincia</button>
+        </form>
+
+        <form id="plane-form" class="tool-form primitive-form" hidden>
+          <div class="hole-readout">
+            <span>Centro piano</span>
+            <strong id="plane-info">Clicca dove vuoi creare il piano.</strong>
+            <small>Il piano e' una faccia piatta: usa Spingi/Tira per darle volume.</small>
+          </div>
+          <label for="plane-shape">Forma piano</label>
+          <select id="plane-shape">
+            <option value="rectangle">Rettangolo</option>
+            <option value="square">Quadrato</option>
+            <option value="circle">Tondo</option>
+          </select>
+          <label for="plane-axis">Asse</label>
+          <select id="plane-axis">
+            <option value="face">Piano della faccia</option>
+            <option value="z">Piano XY</option>
+            <option value="x">Piano YZ</option>
+            <option value="y">Piano XZ</option>
+          </select>
+          <div class="offset-grid">
+            <label for="plane-width" class="axis-x">Larghezza / diametro</label>
+            <div class="field-with-unit">
+              <input id="plane-width" type="text" inputmode="decimal" min="0.1" step="0.1" value="30" />
+              <span>mm</span>
+            </div>
+            <label for="plane-depth" class="axis-y">Profondita</label>
+            <div class="field-with-unit">
+              <input id="plane-depth" type="text" inputmode="decimal" min="0.1" step="0.1" value="20" />
+              <span>mm</span>
+            </div>
+            <label for="plane-offset-x" class="axis-x">Spostamento X</label>
+            <div class="field-with-unit">
+              <input id="plane-offset-x" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+            <label for="plane-offset-y" class="axis-y">Spostamento Y</label>
+            <div class="field-with-unit">
+              <input id="plane-offset-y" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+            <label for="plane-offset-z" class="axis-z">Spostamento Z</label>
+            <div class="field-with-unit">
+              <input id="plane-offset-z" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+          </div>
+          <button id="apply-plane" type="button" class="action-button" disabled>Applica piano</button>
+          <button id="reset-plane" type="button" class="secondary-button">Ricomincia</button>
+        </form>
+
+        <form id="joint-form" class="tool-form primitive-form" hidden>
+          <div class="hole-readout">
+            <span>Centro incastro</span>
+            <strong id="joint-info">Clicca dove vuoi creare il profilo.</strong>
+            <small>Usalo come faccia piatta, oppure estrudilo per aggiungere o sottrarre materiale.</small>
+          </div>
+          <label for="joint-type">Tipo incastro</label>
+          <select id="joint-type">
+            <option value="arc">Arco</option>
+            <option value="dovetail">Coda di rondine</option>
+            <option value="t-slot">T-slot</option>
+          </select>
+          <label for="joint-operation">Operazione</label>
+          <select id="joint-operation">
+            <option value="face">Faccia 2D</option>
+            <option value="add">Aggiungi solido</option>
+            <option value="subtract">Sottrai dal solido</option>
+          </select>
+          <label for="joint-axis">Asse</label>
+          <select id="joint-axis">
+            <option value="face">Piano della faccia</option>
+            <option value="z">Piano XY</option>
+            <option value="x">Piano YZ</option>
+            <option value="y">Piano XZ</option>
+          </select>
+          <div class="offset-grid">
+            <label for="joint-width" class="axis-x">Larghezza</label>
+            <div class="field-with-unit">
+              <input id="joint-width" type="text" inputmode="decimal" min="0.1" step="0.1" value="30" />
+              <span>mm</span>
+            </div>
+            <label for="joint-height" class="axis-y">Altezza</label>
+            <div class="field-with-unit">
+              <input id="joint-height" type="text" inputmode="decimal" min="0.1" step="0.1" value="22" />
+              <span>mm</span>
+            </div>
+            <label for="joint-neck" class="axis-x">Larghezza collo</label>
+            <div class="field-with-unit">
+              <input id="joint-neck" type="text" inputmode="decimal" min="0.1" step="0.1" value="10" />
+              <span>mm</span>
+            </div>
+            <label for="joint-arc" class="axis-y">Raggio / arco</label>
+            <div class="field-with-unit">
+              <input id="joint-arc" type="text" inputmode="decimal" min="0" step="0.1" value="9" />
+              <span>mm</span>
+            </div>
+            <label for="joint-rotation" class="axis-z">Rotazione</label>
+            <div class="field-with-unit">
+              <input id="joint-rotation" type="text" inputmode="decimal" step="1" value="0" />
+              <span>deg</span>
+            </div>
+            <label for="joint-depth" class="axis-z">Profondita</label>
+            <div class="field-with-unit">
+              <input id="joint-depth" type="text" inputmode="decimal" min="0.1" step="0.1" value="5" />
+              <span>mm</span>
+            </div>
+            <label for="joint-offset-x" class="axis-x">Spostamento X</label>
+            <div class="field-with-unit">
+              <input id="joint-offset-x" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+            <label for="joint-offset-y" class="axis-y">Spostamento Y</label>
+            <div class="field-with-unit">
+              <input id="joint-offset-y" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+            <label for="joint-offset-z" class="axis-z">Spostamento Z</label>
+            <div class="field-with-unit">
+              <input id="joint-offset-z" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+          </div>
+          <button id="apply-joint" type="button" class="action-button" disabled>Applica incastro</button>
+          <button id="reset-joint" type="button" class="secondary-button">Ricomincia</button>
+        </form>
+
+        <form id="cut-form" class="tool-form primitive-form" hidden>
+          <div class="hole-readout">
+            <span>Figura da sottrarre</span>
+            <strong id="cut-info">Scegli forma e clicca dove vuoi togliere materiale.</strong>
+            <small>Anteprima arancione: volume che verra rimosso dallo STL.</small>
+          </div>
+          <label for="cut-shape">Forma</label>
+          <select id="cut-shape">
+            <option value="box">Box / parallelepipedo</option>
+            <option value="cylinder">Cilindro</option>
+          </select>
+          <div id="cut-box-fields" class="offset-grid">
+            <label for="cut-width" class="axis-x">Larghezza X</label>
+            <div class="field-with-unit">
+              <input id="cut-width" type="text" inputmode="decimal" min="0.1" step="0.1" value="20" />
+              <span>mm</span>
+            </div>
+            <label for="cut-depth" class="axis-y">Profondita Y</label>
+            <div class="field-with-unit">
+              <input id="cut-depth" type="text" inputmode="decimal" min="0.1" step="0.1" value="20" />
+              <span>mm</span>
+            </div>
+            <label for="cut-height" class="axis-z">Altezza Z</label>
+            <div class="field-with-unit">
+              <input id="cut-height" type="text" inputmode="decimal" min="0.1" step="0.1" value="10" />
+              <span>mm</span>
+            </div>
+          </div>
+          <div id="cut-cylinder-fields" class="offset-grid" hidden>
+            <label for="cut-axis">Asse cilindro</label>
+            <select id="cut-axis">
+              <option value="face">Entra nella faccia cliccata</option>
+              <option value="z">Asse Z</option>
+              <option value="x">Asse X</option>
+              <option value="y">Asse Y</option>
+            </select>
+            <label for="cut-diameter">Diametro</label>
+            <div class="field-with-unit">
+              <input id="cut-diameter" type="text" inputmode="decimal" min="0.1" step="0.1" value="10" />
+              <span>mm</span>
+            </div>
+            <label for="cut-cylinder-height">Profondita taglio</label>
+            <div class="field-with-unit">
+              <input id="cut-cylinder-height" type="text" inputmode="decimal" min="0.1" step="0.1" value="20" />
+              <span>mm</span>
+            </div>
+          </div>
+          <div class="offset-grid">
+            <label for="cut-offset-x" class="axis-x">Spostamento X</label>
+            <div class="field-with-unit">
+              <input id="cut-offset-x" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+            <label for="cut-offset-y" class="axis-y">Spostamento Y</label>
+            <div class="field-with-unit">
+              <input id="cut-offset-y" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+            <label for="cut-offset-z" class="axis-z">Spostamento Z</label>
+            <div class="field-with-unit">
+              <input id="cut-offset-z" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+          </div>
+          <small>Per scavare dentro una faccia, clicca la faccia e usa gli offset per centrare il taglio.</small>
+          <button id="apply-cut" type="button" class="action-button danger" disabled>Sottrai dallo STL</button>
+          <button id="reset-cut" type="button" class="secondary-button">Ricomincia</button>
+        </form>
+
+        <form id="shorten-form" class="tool-form primitive-form" hidden>
+          <div class="hole-readout">
+            <span>Taglio oggetto</span>
+            <strong id="shorten-info">Seleziona un oggetto, poi accorcialo con un piano di taglio e richiudi la superficie.</strong>
+            <small>Il taglio non scala l'oggetto: sposta il volume arancione e decide automaticamente se richiudere al centro o tagliare un lato.</small>
+          </div>
+          <label for="shorten-axis">Asse taglio</label>
+          <select id="shorten-axis">
+            <option value="x">X</option>
+            <option value="y" selected>Y</option>
+            <option value="z">Z</option>
+          </select>
+          <label for="shorten-length">Lunghezza da rimuovere</label>
+          <div class="field-with-unit">
+            <input id="shorten-length" type="text" inputmode="decimal" min="0.1" step="0.1" value="10" />
+            <span>mm</span>
+          </div>
+          <label for="shorten-center">Centro taglio</label>
+          <div class="field-with-unit">
+            <input id="shorten-center" type="text" inputmode="decimal" step="0.1" value="0" />
+            <span>mm</span>
+          </div>
+          <div class="toggle-row single">
+            <label><input id="shorten-whole-model" type="checkbox" /> Applica a tutto il file</label>
+          </div>
+          <small id="shorten-readout">Il volume arancione indica la parte rimossa. Se tocca un bordo diventa un taglio laterale.</small>
+          <button id="apply-shorten" type="button" class="action-button danger" disabled>Applica taglio</button>
+          <button id="reset-shorten" type="button" class="secondary-button">Ricomincia</button>
+        </form>
+
+        <form id="hollow-form" class="tool-form primitive-form" hidden>
+          <div class="hole-readout">
+            <span>Guscio modello</span>
+            <strong id="hollow-info">Svuota il modello mantenendo la superficie esterna e creando una parete interna.</strong>
+            <small>Funziona meglio su mesh chiuse e pulite. Dettagli piu piccoli dello spessore possono auto-intersecarsi.</small>
+          </div>
+          <label for="hollow-thickness">Spessore parete</label>
+          <div class="field-with-unit">
+            <input id="hollow-thickness" type="text" inputmode="decimal" min="0.1" step="0.1" value="2" />
+            <span>mm</span>
+          </div>
+          <small id="hollow-readout">Crea un guscio mesh-first. Fori di drenaggio e svuota-corpo selezionato sono previsti per una fase successiva.</small>
+          <button id="apply-hollow" type="button" class="action-button danger" disabled>Svuota modello</button>
+        </form>
+
+        <form id="split-form" class="tool-form primitive-form" hidden>
+          <div class="hole-readout">
+            <span>Taglio modello</span>
+            <strong id="split-info">Taglia il modello con un piano e opzionalmente separa le due meta.</strong>
+            <small>Utile per dividere pezzi troppo grandi da stampare. Le due meta possono essere esportate separatamente.</small>
+          </div>
+          <label for="split-axis">Asse piano</label>
+          <select id="split-axis">
+            <option value="x">X</option>
+            <option value="y" selected>Y</option>
+            <option value="z">Z</option>
+          </select>
+          <label for="split-position">Posizione taglio</label>
+          <div class="field-with-unit">
+            <input id="split-position" type="text" inputmode="decimal" step="0.1" value="0" />
+            <span>mm</span>
+          </div>
+          <div class="toggle-row single">
+            <label><input id="split-cap" type="checkbox" checked /> Chiudi superfici tagliate</label>
+          </div>
+          <div class="toggle-row single">
+            <label><input id="split-separate" type="checkbox" checked /> Separa in due corpi</label>
+          </div>
+          <small id="split-readout">La linea blu indica il piano di taglio.</small>
+          <button id="apply-split" type="button" class="action-button danger" disabled>Applica taglio</button>
+          <button id="export-split-negative" type="button" class="secondary-button" disabled>Export lato negativo</button>
+          <button id="export-split-positive" type="button" class="secondary-button" disabled>Export lato positivo</button>
+          <button id="reset-split" type="button" class="secondary-button">Ricomincia</button>
+        </form>
+
+        <form id="sketch-form" class="tool-form primitive-form" hidden>
+          <div class="hole-readout">
+            <span>Guide</span>
+            <strong id="sketch-info">Clicca punti, vertici e punti medi per creare linee guida e facce.</strong>
+            <small>Le linee sono elementi di costruzione: gli altri strumenti possono agganciarsi a estremi, midpoint e segmenti.</small>
+          </div>
+          <label for="sketch-plane">Piano disegno</label>
+          <select id="sketch-plane">
+            <option value="auto">Auto 3D</option>
+            <option value="xy">XY orizzontale</option>
+            <option value="xz">XZ verticale</option>
+            <option value="yz">YZ verticale</option>
+          </select>
+          <div class="toggle-row single">
+            <label><input id="sketch-inference" type="checkbox" checked /> Aggancia assi e parallele</label>
+          </div>
+          <small>Auto 3D aggancia i punti reali anche su piani diversi. Quando le guide chiudono un contorno, la faccia appare in verde.</small>
+          <button id="apply-sketch" type="button" class="action-button" disabled>Applica facce</button>
+          <button id="new-sketch-line" type="button" class="secondary-button">Nuova linea</button>
+          <button id="reset-sketch" type="button" class="secondary-button">Ricomincia</button>
+        </form>
+
+        <form id="text-form" class="tool-form primitive-form" hidden>
+          <div class="hole-readout">
+            <span>Punto inizio testo</span>
+            <strong id="text-info">Clicca dove vuoi appoggiare il testo.</strong>
+            <small>Il punto cliccato e' l'angolo basso sinistro del testo.</small>
+          </div>
+          <label for="text-content">Testo</label>
+          <textarea id="text-content" rows="3" maxlength="80" placeholder="Scrivi qui">Forma3D</textarea>
+          <label for="text-font">Font</label>
+          <select id="text-font">
+            <option value="helvetiker">Helvetiker</option>
+            <option value="optimer">Optimer</option>
+            <option value="gentilis">Gentilis</option>
+            <option value="droidSans">Droid Sans</option>
+            <option value="droidSerif">Droid Serif</option>
+            <option value="droidMono">Droid Sans Mono</option>
+          </select>
+          <div class="toggle-row">
+            <label><input id="text-bold" type="checkbox" /> Bold</label>
+            <label><input id="text-italic" type="checkbox" /> Corsivo</label>
+          </div>
+          <label for="text-operation">Operazione</label>
+          <select id="text-operation">
+            <option value="add">Somma al solido</option>
+            <option value="subtract">Sottrai / incidi nel solido</option>
+          </select>
+          <div class="offset-grid">
+            <label for="text-size">Altezza lettere</label>
+            <div class="field-with-unit">
+              <input id="text-size" type="text" inputmode="decimal" min="1" step="0.5" value="12" />
+              <span>mm</span>
+            </div>
+            <label for="text-depth">Profondita</label>
+            <div class="field-with-unit">
+              <input id="text-depth" type="text" inputmode="decimal" min="0.1" step="0.5" value="3" />
+              <span>mm</span>
+            </div>
+            <label for="text-width">Larghezza lettere</label>
+            <div class="field-with-unit">
+              <input id="text-width" type="text" inputmode="decimal" min="0.2" step="0.05" value="1" />
+              <span>x</span>
+            </div>
+            <label for="text-bevel">Smusso bordo</label>
+            <div class="field-with-unit">
+              <input id="text-bevel" type="text" inputmode="decimal" min="0" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+            <label for="text-rotation">Rotazione Z</label>
+            <div class="field-with-unit">
+              <input id="text-rotation" type="text" inputmode="decimal" step="5" value="0" />
+              <span>deg</span>
+            </div>
+            <label for="text-offset-x" class="axis-x">Spostamento X</label>
+            <div class="field-with-unit">
+              <input id="text-offset-x" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+            <label for="text-offset-y" class="axis-y">Spostamento Y</label>
+            <div class="field-with-unit">
+              <input id="text-offset-y" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+            <label for="text-offset-z" class="axis-z">Spostamento Z</label>
+            <div class="field-with-unit">
+              <input id="text-offset-z" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+          </div>
+          <small>Scrivendo o cambiando valori l'anteprima si aggiorna in tempo reale.</small>
+          <button id="apply-text" type="button" class="action-button" disabled>Applica testo 3D</button>
+          <button id="reset-text" type="button" class="secondary-button">Ricomincia</button>
+        </form>
+
+        <div id="measure-panel" class="measure-panel" hidden>
+          <div class="measure-total">
+            <span>Distanza tra i punti</span>
+            <strong id="measure-total">-- mm</strong>
+          </div>
+          <div class="axis-measure x">
+            <span><i></i> Asse X</span>
+            <strong id="measure-x">-- mm</strong>
+          </div>
+          <div class="axis-measure y">
+            <span><i></i> Asse Y</span>
+            <strong id="measure-y">-- mm</strong>
+          </div>
+          <div class="axis-measure z">
+            <span><i></i> Asse Z</span>
+            <strong id="measure-z">-- mm</strong>
+          </div>
+          <p id="measure-axis-summary">Clicca il primo punto.</p>
+          <button id="clear-measure" type="button" class="secondary-button">Nuova misura</button>
+        </div>
+
+        <form id="transform-form" class="tool-form primitive-form" hidden>
+          <div class="hole-readout">
+            <span>Corpo selezionato</span>
+            <strong>Trasforma il corpo corrente</strong>
+            <small>Doppio click su un corpo, poi sposta, ruota o scala solo quella parte.</small>
+          </div>
+          <div class="offset-grid">
+            <label for="transform-x" class="axis-x">Sposta X</label>
+            <div class="field-with-unit">
+              <input id="transform-x" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+            <label for="transform-y" class="axis-y">Sposta Y</label>
+            <div class="field-with-unit">
+              <input id="transform-y" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+            <label for="transform-z" class="axis-z">Sposta Z</label>
+            <div class="field-with-unit">
+              <input id="transform-z" type="text" inputmode="decimal" step="0.1" value="0" />
+              <span>mm</span>
+            </div>
+            <label for="transform-rotate-x" class="axis-x">Ruota X</label>
+            <div class="field-with-unit">
+              <input id="transform-rotate-x" type="text" inputmode="decimal" step="5" value="0" />
+              <span>deg</span>
+            </div>
+            <label for="transform-rotate-y" class="axis-y">Ruota Y</label>
+            <div class="field-with-unit">
+              <input id="transform-rotate-y" type="text" inputmode="decimal" step="5" value="0" />
+              <span>deg</span>
+            </div>
+            <label for="transform-rotate-z" class="axis-z">Ruota Z</label>
+            <div class="field-with-unit">
+              <input id="transform-rotate-z" type="text" inputmode="decimal" step="5" value="0" />
+              <span>deg</span>
+            </div>
+            <label for="transform-scale">Scala uniforme</label>
+            <div class="field-with-unit">
+              <input id="transform-scale" type="text" inputmode="decimal" min="0.01" step="0.05" value="1" />
+              <span>x</span>
+            </div>
+          </div>
+          <div class="quick-actions">
+            <button id="align-face-ground" type="button" class="secondary-button">Appoggia sul piano</button>
+            <button id="rotate-face-down" type="button" class="secondary-button">Orienta faccia in basso</button>
+            <button id="center-origin" type="button" class="secondary-button">Centra su origine</button>
+          </div>
+          <div class="offset-grid">
+            <label for="scale-max-axis">Scala max asse</label>
+            <select id="scale-max-axis">
+              <option value="x">X</option>
+              <option value="y">Y</option>
+              <option value="z" selected>Z</option>
+            </select>
+            <label for="scale-max-value">Dimensione massima</label>
+            <div class="field-with-unit">
+              <input id="scale-max-value" type="text" inputmode="decimal" min="0.1" step="0.1" value="100" />
+              <span>mm</span>
+            </div>
+          </div>
+          <button id="scale-to-max" type="button" class="secondary-button">Scala alla dimensione</button>
+          <small>La preview wireframe si aggiorna in tempo reale. Dopo Applica i valori tornano a zero/scala 1.</small>
+          <button id="apply-transform" type="button" class="action-button">Applica trasformazione</button>
+        </form>
+
+        <div id="selection-info" class="selection-info">
+          <span class="eyebrow">SELEZIONE</span>
+          <strong id="selection-label">Nessuna superficie</strong>
+          <span id="selection-detail">Scegli uno strumento e clicca sul modello.</span>
+        </div>
+      </aside>
+    </main>
+
+    <div id="busy-overlay" class="busy-overlay" role="status" aria-live="polite" aria-modal="true" hidden>
+      <div class="busy-dialog">
+        <div class="busy-spinner" aria-hidden="true"></div>
+        <div>
+          <strong id="busy-title">Operazione in corso...</strong>
+          <span id="busy-message">Attendi il completamento.</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="repair-report-overlay" class="repair-report-overlay" role="dialog" aria-modal="true" aria-labelledby="repair-report-title" hidden>
+      <div class="repair-report-dialog">
+        <div class="repair-report-heading">
+          <span class="eyebrow">REPAIR MESH</span>
+          <button id="repair-report-close" class="icon-button" type="button" aria-label="Chiudi">x</button>
+        </div>
+        <h2 id="repair-report-title">Riparazione completata</h2>
+        <p id="repair-report-summary"></p>
+        <dl id="repair-report-metrics" class="repair-report-metrics"></dl>
+        <div id="repair-report-warning-box" class="repair-report-warning-box" hidden>
+          <strong id="repair-report-warning-title">Attenzione</strong>
+          <ul id="repair-report-warnings"></ul>
+        </div>
+      </div>
+    </div>
+
+    <footer class="statusbar">
+      <div class="history-actions">
+        <button id="undo" disabled title="Annulla modifica (Ctrl+Z)">Annulla modifica</button>
+        <button id="redo" disabled title="Rifai (Ctrl+Y / Ctrl+Shift+Z)">Rifai</button>
+      </div>
+      <span id="status">Pronto</span>
+      <div class="measurement">
+        <label for="measure-value">Misure</label>
+        <input id="measure-value" value="-- mm" readonly />
+      </div>
+    </footer>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
