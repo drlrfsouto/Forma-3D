@@ -1062,7 +1062,9 @@ async function loadDefaultWorkspaceProject() {
     const response = await fetch('./default-project.forma3d.json', { cache: 'no-store' });
     if (!response.ok) return;
     const text = await response.text();
-    const file = new File([text], 'suporte-toalha-natal.forma3d.json', { type: 'application/json' });
+    const parsed = JSON.parse(text);
+    const projectName = `${parsed?.name || 'default-project'}.forma3d.json`;
+    const file = new File([text], projectName, { type: 'application/json' });
     await openProject(file);
   } catch {
     // Keep standard starter cube if no default project exists
