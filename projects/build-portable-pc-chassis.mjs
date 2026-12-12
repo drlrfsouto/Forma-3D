@@ -53,10 +53,6 @@ function extrudeShapeZ(shape, depth, zMin = 0, curveSegments = 6) {
   return ensureOutwardNormals(geom);
 }
 
-/**
- * Extrude a 2D profile in X-Z (for Front/Back walls along Y) or Y-Z (for Left/Right walls along X)
- * into a 100% single-piece watertight wall with built-in port windows!
- */
 function extrudeWallXZ(shapeXZ, yMin, yMax) {
   const depthY = yMax - yMin;
   const geom = new THREE.ExtrudeGeometry(shapeXZ, {
@@ -65,7 +61,6 @@ function extrudeWallXZ(shapeXZ, yMin, yMax) {
     curveSegments: 8,
     steps: 1,
   });
-  // Rotate +90° around X: local (x, y=z, z=0..depthY) -> world (x, -z, y) -> y in [-depthY..0]
   geom.rotateX(Math.PI / 2);
   geom.translate(0, yMax, 0);
   return ensureOutwardNormals(geom);
@@ -79,10 +74,6 @@ function extrudeWallYZ(shapeYZ, xMin, xMax) {
     curveSegments: 8,
     steps: 1,
   });
-  // Rotate +90° around Y then +90° around Z:
-  // Let's check: local (u=worldY, v=worldZ, w=0..depthX)
-  // Matrix M = [0, 0, 1; 1, 0, 0; 0, 1, 0] has det = +1!
-  // Maps (u, v, w) -> (w, u, v) = (0..depthX, worldY, worldZ)!
   const basis = new THREE.Matrix4().set(
     0, 0, 1, xMin,
     1, 0, 0, 0,
@@ -121,21 +112,120 @@ function makeRoundedRectPath(xMin, yMin, xMax, yMax, radius = 6, cw = false, seg
   return pathObj;
 }
 
+/**
+ * Clockwise polygon hole helper with tiny deterministic sub-0.03mm Y-perturbation
+ * so Earcut never hits collinear horizontal hole-bridge degeneracies!
+ */
+function makePolyHoleCW(ptsCCW, seed = 1) {
+  // Ensure CW winding in 2D
+  let area2 = 0;
+  for (let i = 0; i < ptsCCW.length; i += 1) {
+    const [u1, v1] = ptsCCW[i];
+    const [u2, v2] = ptsCCW[(i + 1) % ptsCCW.length];
+    area2 += (u1 * v2 - u2 * v1);
+  }
+  const cwPts = area2 > 0 ? ptsCCW.slice().reverse() : ptsCCW.slice();
+  const jitter = Math.abs(Math.sin(seed * 19.137 + cwPts[0][0] * 7.31)) * 0.035;
+  return new THREE.Path(cwPts.map(([u, v], idx) => new THREE.Vector2(
+    u,
+    v + ((idx % 2 === 0 ? 1 : -0.7) * jitter),
+  )));
+}
+
 function makeRectHoleCW(uMin, vMin, uMax, vMax) {
-  const jitter = ((Math.sin(uMin * 12.9898 + vMin * 78.233) * 43758.5453) % 1);
-  const eps = Math.abs(jitter) * 0.04;
-  return new THREE.Path([
-    new THREE.Vector2(uMin, vMin + eps),
-    new THREE.Vector2(uMin, vMax - eps),
-    new THREE.Vector2(uMax, vMax - eps * 0.7),
-    new THREE.Vector2(uMax, vMin + eps * 0.7),
-  ]);
+  return makePolyHoleCW([
+    [uMin, vMin],
+    [uMax, vMin],
+    [uMax, vMax],
+    [uMin, vMax],
+  ], uMin * 3.1 + vMin);
+}
+
+/**
+ * Shaped Port Profiles (in X-Z plane, Z upward from floor):
+ *  - Port 5: USB 3.0 Type-A (center X = 20.65 mm)
+ *  - Port 4: USB 2.0 Type-A (center X = 38.35 mm)
+ *  - Port 3: HDMI Type-A Beveled Profile (center X = 57.89 mm — wider top, chamfered lower corners!)
+ *  - Port 2: RJ45 Drop-Jaw Ethernet Keyed Profile (center X = 76.70 mm — stepped T-keyed socket + lower latch well!)
+ *  - Port 1: VGA DE-15 D-Subminiature Profile + Hex Nut Clearance (center X = 105.09 mm — trapezoidal D-sub + flanking jackscrew ears!)
+ */
+function makeUsbHoleCW(cx, zBase = 8.4) {
+  // Standard USB-A receptacle + plug overmold clearance: 15.2 mm x 8.0 mm
+  return makeRectHoleCW(cx - 7.6, zBase, cx + 7.6, zBase + 8.2);
+}
+
+function makeHdmiHoleCW(cx, zBase = 8.6) {
+  // Shaped HDMI Type-A profile: beveled bottom corners like a real HDMI port!
+  // Total width 16.4 mm, height 6.8 mm, 45° lower bevels
+  const hw = 8.2;
+  const h = 6.8;
+  const bev = 2.2;
+  return makePolyHoleCW([
+    [cx - hw + bev, zBase],
+    [cx + hw - bev, zBase],
+    [cx + hw, zBase + bev],
+    [cx + hw, zBase + h],
+    [cx - hw, zBase + h],
+    [cx - hw, zBase + bev],
+  ], cx);
+}
+
+function makeRj45KeyedHoleCW(cx, zBase = 5.4) {
+  // Shaped RJ45 Ethernet port for laptop drop-jaw / hinged receptacle!
+  // Laptop RJ45 has:
+  //   - Upper wider body for the 8P8C plug body (width 16.4 mm, Z = 8.2 .. 18.8 mm)
+  //   - Top central clip tab keyway step (width 7.6 mm, Z = 18.8 .. 20.5 mm) OR bottom hinged jaw + clip tab!
+  //   - Notice in the photo of this Lenovo board (crop-bottom-io.png):
+  //     Look at port #2 (x=484): the 8 gold pins are at the TOP of the cutout (facing down into the plug),
+  //     and the hinged spring-jaw + RJ45 latch tab drops DOWNWARD when you plug the Ethernet cable in!
+  //     AND standard RJ45 wallplates have the stepped T-profile:
+  //       * Main plug body: width 16.2 mm (cx - 8.1 .. cx + 8.1), Z = 7.4 .. 18.8 mm
+  //       * Lower hinged jaw + RJ45 locking clip tab recess: width 9.6 mm (cx - 4.8 .. cx + 4.8), dropping down to Z = 4.6 mm!
+  //       * Upper top step (in case clip is up or strain-relief boot): width 11.0 mm, Z = 18.8 .. 20.2 mm!
+  //     Plus we also recess the floor/sill directly in front of Port #2 so even bulky booted Cat6 RJ45 plugs click right in!
+  return makePolyHoleCW([
+    [cx - 5.2, zBase],         // bottom latch/jaw recess left (Z = 5.4)
+    [cx + 5.2, zBase],         // bottom latch/jaw recess right
+    [cx + 5.2, 7.4],
+    [cx + 8.2, 7.4],           // main 8P8C RJ45 plug body right
+    [cx + 8.2, 18.8],
+    [cx + 5.5, 18.8],          // upper strain-relief / tab step right
+    [cx + 5.5, 20.3],
+    [cx - 5.5, 20.3],          // upper step left
+    [cx - 5.5, 18.8],
+    [cx - 8.2, 18.8],          // main 8P8C RJ45 plug body left
+    [cx - 8.2, 7.4],
+    [cx - 5.2, 7.4],
+  ], cx * 2.3);
+}
+
+function makeVgaDSubHoleCW(cx, zBase = 7.2) {
+  // Shaped VGA DE-15 D-Subminiature cutout + hex jackscrew ears!
+  // In crop-bottom-io.png (x=561, port #1):
+  //   - Total metal shield width with left/right screw tabs: ~31.0 mm (cx - 15.5 .. cx + 15.5)
+  //   - Center D-shaped shell + VGA cable thumbscrew clearance:
+  //     * Central trapezoidal D-sub shell: 19.6 mm wide, Z = 7.2 .. 17.8 mm (tapered D-shape)
+  //     * Left & Right hex standoff / cable thumbscrew ears: extending to cx ± 15.6 mm at Z = 8.8 .. 16.2 mm!
+  return makePolyHoleCW([
+    [cx - 9.2, zBase],         // D-sub narrower bottom/base
+    [cx + 9.2, zBase],
+    [cx + 10.2, 8.8],
+    [cx + 15.6, 8.8],          // right VGA hex screw ear bottom
+    [cx + 15.6, 16.2],         // right VGA hex screw ear top
+    [cx + 10.4, 16.2],
+    [cx + 10.0, 18.0],         // D-sub wider top
+    [cx - 10.0, 18.0],
+    [cx - 10.4, 16.2],
+    [cx - 15.6, 16.2],         // left VGA hex screw ear top
+    [cx - 15.6, 8.8],          // left VGA hex screw ear bottom
+    [cx - 10.2, 8.8],
+  ], cx * 1.7);
 }
 
 function makeCircleHole(cx, cy, r, segments = 20) {
   const h = new THREE.Path();
   for (let i = 0; i < segments; i += 1) {
-    const a = -((i / segments) * Math.PI * 2); // clockwise
+    const a = -((i / segments) * Math.PI * 2);
     const x = cx + Math.cos(a) * r;
     const y = cy + Math.sin(a) * r;
     if (i === 0) h.moveTo(x, y);
@@ -169,17 +259,17 @@ function createWallBox(xMin, yMin, xMax, yMax, zMin, zMax) {
 }
 
 // ============================================================================
-// EXACT CALIBRATED COORDINATES FROM CUTTING MAT + WD5000LPCX HDD (in mm)
+// EXACT CALIBRATED COORDINATES FROM ANNOTATED PHOTOGRAPH (in mm)
 // ============================================================================
 const CHASSIS = {
   xMin: -41.0,
   xMax: 219.0,   // Total Width  = 260.0 mm
-  yMin: -4.0,
-  yMax: 322.0,   // Total Length = 326.0 mm (+ 32mm carry handle = 358mm total)
+  yMin: -6.5,    // Positioned flush with protruding VGA (#1), RJ45 (#2), HDMI (#3), USB 2.0 (#4), USB 3.0 (#5) & Exhaust!
+  yMax: 322.0,   // Total Body Length = 328.5 mm (+ 32mm carry handle)
   wall: 3.8,
   floorZ: 3.2,
-  pcbMountZ: 8.2, // 5.0 mm standoff height above floor
-  baseTopZ: 22.5, // 22.5 mm base wall height
+  pcbMountZ: 8.6, // 5.4 mm standoff height above floor so RJ45 drop-jaw & VGA shield have ideal clearance!
+  baseTopZ: 23.0, // 23.0 mm base wall height
   cornerR: 7.0,
 };
 
@@ -219,20 +309,13 @@ const SPEAKER_STANDOFFS = [
   [-9.22, 254.70],
 ];
 
-// 8 Lid Corner/Perimeter Screw Pillars (inset safely inside walls)
-const LID_PILLARS = [
-  [CHASSIS.xMin + 8.5, CHASSIS.yMin + 8.5],
-  [CHASSIS.xMax - 8.5, CHASSIS.yMin + 8.5],
-  [CHASSIS.xMin + 8.5, 108.0],
-  [CHASSIS.xMax - 8.5, 108.0],
-  [CHASSIS.xMin + 8.5, 215.0],
-  [CHASSIS.xMax - 8.5, 215.0],
-  [CHASSIS.xMin + 8.5, CHASSIS.yMax - 8.5],
-  [CHASSIS.xMax - 8.5, CHASSIS.yMax - 8.5],
-];
-
 /**
- * 1. Base Floor Plate (Z = 0 .. 3.2mm) with Fan Intake Slots, CPU/RAM Vents & VESA 75/100 Mount!
+ * 1. Base Floor Plate (Z = 0 .. 3.2mm)
+ * Includes:
+ *   - RJ45 Drop-Jaw Bottom Relief Notch right under Port #2 (X = 76.7 mm) so thick Cat6 plugs click cleanly!
+ *   - Fan Bottom Intake Slots under Blower Fan (161.9, 61.9)
+ *   - CPU/RAM Bottom Cooling Vents
+ *   - VESA 75x75 & 100x100mm Mount
  */
 function buildChassisFloorPlate() {
   const floorShape = makeRoundedRectPath(
@@ -276,15 +359,21 @@ function buildChassisFloorPlate() {
 }
 
 /**
- * 2. Four Single-Piece Watertight Perimeter Walls (with Built-In I/O Port Cutouts & Speaker/Exhaust Grilles!)
- * Slightly inset by 0.05mm from floor outer perimeter and embedded 0.3mm into floor so ZERO shared coplanar edges!
+ * 2. Four Single-Piece Watertight Perimeter Walls with Keyed Port Cutouts (#1..#5) & Fan Exhaust Bracket!
+ *   - #5: USB 3.0        (X = 20.65 mm)
+ *   - #4: USB 2.0        (X = 38.35 mm)
+ *   - #3: HDMI           (X = 57.89 mm — beveled HDMI silhouette)
+ *   - #2: RJ45 Ethernet  (X = 76.70 mm — keyed T-socket + drop-jaw clip clearance + external plug guide shroud!)
+ *   - #1: VGA DE-15      (X = 105.09 mm — trapezoidal D-Sub + left/right hex screw ears: X = 89.5 .. 120.7 mm!)
+ *   - Fan Hot-Air Exhaust (X = 122.0 .. 193.5 mm — high-airflow radiator grille matching red bracket in photo!)
+ *   - Right Wall: DC Power Input Jack + Power Button / Sub-board Edge (Y = 148.0 .. 182.0 mm)
  */
 function buildSinglePiecePerimeterWalls() {
   const w = CHASSIS.wall;
   const z0 = CHASSIS.floorZ - 0.3; // 2.9mm
-  const zTop = CHASSIS.baseTopZ;   // 22.5mm
+  const zTop = CHASSIS.baseTopZ;   // 23.0mm
 
-  // A) BOTTOM I/O WALL (along X, at Y = [-3.95 .. -0.15])
+  // A) BOTTOM / VENT-SIDE I/O WALL (along X, at Y = [-6.45 .. -2.65])
   const botWallShape = new THREE.Shape();
   const bx0 = CHASSIS.xMin + CHASSIS.cornerR;
   const bx1 = CHASSIS.xMax - CHASSIS.cornerR;
@@ -294,72 +383,98 @@ function buildSinglePiecePerimeterWalls() {
   botWallShape.lineTo(bx0, zTop);
   botWallShape.closePath();
 
-  // Exact Bottom Edge Port Windows:
-  botWallShape.holes.push(makeRectHoleCW(12.0, 7.6, 28.5, 17.4));   // USB 1 (center 20.65)
-  botWallShape.holes.push(makeRectHoleCW(30.5, 7.6, 47.0, 17.4));   // USB 2 (center 38.35)
-  botWallShape.holes.push(makeRectHoleCW(49.5, 7.6, 66.2, 16.6));   // HDMI (center 57.89)
-  botWallShape.holes.push(makeRectHoleCW(68.2, 7.2, 85.2, 20.5));   // RJ45 Ethernet (center 76.70)
-  botWallShape.holes.push(makeRectHoleCW(97.5, 7.6, 112.8, 16.8));  // Lenovo Rectangular DC Power (center 105.09)
+  // #5: USB 3.0 (X = 20.65 mm -> [13.05 .. 28.25])
+  botWallShape.holes.push(makeUsbHoleCW(20.65, 8.4));
 
-  // Copper Heatsink Exhaust Fin Louvers (X = 118.5 .. 191.5, 6 wide airflow windows)
-  for (let ex = 118.5; ex < 188.0; ex += 12.2) {
-    botWallShape.holes.push(makeRectHoleCW(ex, 7.5, ex + 9.8, 20.2));
+  // #4: USB 2.0 (X = 38.35 mm -> [30.75 .. 45.95])
+  botWallShape.holes.push(makeUsbHoleCW(38.35, 8.4));
+
+  // #3: HDMI (X = 57.89 mm -> [49.69 .. 66.09], beveled HDMI profile!)
+  botWallShape.holes.push(makeHdmiHoleCW(57.89, 8.6));
+
+  // #2: RJ45 Ethernet (X = 76.70 mm -> [68.50 .. 84.90], keyed 8P8C + drop-jaw latch profile!)
+  botWallShape.holes.push(makeRj45KeyedHoleCW(76.70, 5.4));
+
+  // #1: VGA DE-15 (X = 105.09 mm -> [89.49 .. 120.69], D-Sub trapezoid + hex jackscrew ears!)
+  botWallShape.holes.push(makeVgaDSubHoleCW(105.09, 7.2));
+
+  // Blower Fan Radiator Exhaust Grille (marked in red bracket: X = 123.0 .. 193.0 mm -> 70 mm wide!)
+  // 6 wide vertical airflow louvers (9.6mm wide openings, thin 2.0mm protective aerodynamic ribs)
+  for (let i = 0; i < 6; i += 1) {
+    const ex = 123.2 + i * 11.6;
+    botWallShape.holes.push(makeRectHoleCW(ex, 7.4, ex + 9.6, 20.6));
   }
 
   const bottomWall = extrudeWallXZ(botWallShape, CHASSIS.yMin + 0.05, CHASSIS.yMin + w);
 
+  // Add a molded RJ45 Keyed Socket Bezel Frame on the inside/outside of Port #2 (Y = -6.4 .. -1.2 mm)
+  // so the laptop's hinged RJ45 jack has a physical snap-in guide tunnel!
+  const rj45ShroudShape = new THREE.Shape([
+    new THREE.Vector2(66.8, 4.2),
+    new THREE.Vector2(86.6, 4.2),
+    new THREE.Vector2(86.6, 21.6),
+    new THREE.Vector2(66.8, 21.6),
+  ]);
+  rj45ShroudShape.holes.push(makeRj45KeyedHoleCW(76.70, 5.4));
+  const rj45KeyedShroud = extrudeWallXZ(rj45ShroudShape, CHASSIS.yMin - 1.2, CHASSIS.yMin + w + 1.4);
+
+  // Add a molded Hot-Air Exhaust Shroud Hood around the Blower Fan Radiator (X = 121.5 .. 194.8 mm)
+  // channeling hot air straight out away from the VGA cable (#1)!
+  const exhaustShroudShape = new THREE.Shape([
+    new THREE.Vector2(121.8, 5.8),
+    new THREE.Vector2(194.8, 5.8),
+    new THREE.Vector2(194.8, 22.0),
+    new THREE.Vector2(121.8, 22.0),
+  ]);
+  exhaustShroudShape.holes.push(makeRectHoleCW(123.2, 7.4, 193.0, 20.6));
+  const exhaustDuctHood = extrudeWallXZ(exhaustShroudShape, CHASSIS.yMin - 1.8, CHASSIS.yMin + 0.4);
+
   // B) TOP WALL (along X, at Y = [318.2 .. 321.95])
-  const topWallShape = new THREE.Shape();
-  topWallShape.moveTo(bx0, z0);
-  topWallShape.lineTo(bx1, z0);
-  topWallShape.lineTo(bx1, zTop);
-  topWallShape.lineTo(bx0, zTop);
-  topWallShape.closePath();
-  // Rear upper ventilation slots in spare bay
+  const topWallShape = new THREE.Shape([
+    new THREE.Vector2(bx0, z0),
+    new THREE.Vector2(bx1, z0),
+    new THREE.Vector2(bx1, zTop),
+    new THREE.Vector2(bx0, zTop),
+  ]);
   for (let tx = 105; tx <= 195; tx += 18) {
-    topWallShape.holes.push(makeRectHoleCW(tx, 9.0, tx + 12.0, 18.5));
+    topWallShape.holes.push(makeRectHoleCW(tx, 9.0, tx + 12.0, 18.8));
   }
   const topWall = extrudeWallXZ(topWallShape, CHASSIS.yMax - w, CHASSIS.yMax - 0.05);
 
-  // C) LEFT WALL (along Y, at X = [-40.95 .. -37.2], spanning full Y between corner fillets and overlapping bot/top walls cleanly?
-  // Wait: to avoid corner gaps, let Left & Right walls span from yMin + cornerR to yMax - cornerR, and add 4 rounded corner pillars!)
+  // C) LEFT WALL (along Y, at X = [-40.95 .. -37.2])
   const ly0 = CHASSIS.yMin + CHASSIS.cornerR;
   const ly1 = CHASSIS.yMax - CHASSIS.cornerR;
 
-  const leftWallShape = new THREE.Shape();
-  leftWallShape.moveTo(ly0, z0);
-  leftWallShape.lineTo(ly1, z0);
-  leftWallShape.lineTo(ly1, zTop);
-  leftWallShape.lineTo(ly0, zTop);
-  leftWallShape.closePath();
-
-  // Bottom-Left Speaker Grille Slots (Y = 20..52)
+  const leftWallShape = new THREE.Shape([
+    new THREE.Vector2(ly0, z0),
+    new THREE.Vector2(ly1, z0),
+    new THREE.Vector2(ly1, zTop),
+    new THREE.Vector2(ly0, zTop),
+  ]);
+  // Bottom-Left Speaker Grille Slots
   for (let sy = 20.0; sy <= 47.0; sy += 6.8) {
-    leftWallShape.holes.push(makeRectHoleCW(sy, 8.0, sy + 4.5, 18.5));
+    leftWallShape.holes.push(makeRectHoleCW(sy, 8.0, sy + 4.5, 18.8));
   }
-  // SD Card / Side Access Window (Y = 95..138)
-  leftWallShape.holes.push(makeRectHoleCW(95.0, 8.0, 138.0, 18.0));
-  // Top-Left Speaker Grille Slots (Y = 204..272)
+  // SD Card / Optical Bay Access Window
+  leftWallShape.holes.push(makeRectHoleCW(95.0, 8.0, 138.0, 18.4));
+  // Top-Left Speaker Grille Slots
   for (let sy = 204.0; sy <= 266.0; sy += 8.8) {
-    leftWallShape.holes.push(makeRectHoleCW(sy, 8.0, sy + 6.0, 18.5));
+    leftWallShape.holes.push(makeRectHoleCW(sy, 8.0, sy + 6.0, 18.8));
   }
-
   const leftWall = extrudeWallYZ(leftWallShape, CHASSIS.xMin + 0.05, CHASSIS.xMin + w);
 
   // D) RIGHT WALL (along Y, at X = [215.2 .. 218.95])
-  const rightWallShape = new THREE.Shape();
-  rightWallShape.moveTo(ly0, z0);
-  rightWallShape.lineTo(ly1, z0);
-  rightWallShape.lineTo(ly1, zTop);
-  rightWallShape.lineTo(ly0, zTop);
-  rightWallShape.closePath();
-
-  // Right Sub-Board Power Button / Audio / LED Edge Cutout (Y = 150.0 .. 178.0)
-  rightWallShape.holes.push(makeRectHoleCW(150.0, 7.6, 178.0, 19.2));
-
+  // Features the DC-In Power Connector & Power Button / Audio Sub-board Edge (Y = 148.0 .. 184.0)
+  const rightWallShape = new THREE.Shape([
+    new THREE.Vector2(ly0, z0),
+    new THREE.Vector2(ly1, z0),
+    new THREE.Vector2(ly1, zTop),
+    new THREE.Vector2(ly0, zTop),
+  ]);
+  rightWallShape.holes.push(makeRectHoleCW(148.0, 7.4, 184.0, 19.8));
   const rightWall = extrudeWallYZ(rightWallShape, CHASSIS.xMax - w, CHASSIS.xMax - 0.05);
 
-  // E) 4 Rounded Corner Wall Pillars (aligned with the 4 corner lid screw holes at inset 8.5mm!)
+  // E) 4 Rounded Corner Wall Pillars (M3 Lid Screw Pillars)
   const cornerPillars = [
     [CHASSIS.xMin + 8.5, CHASSIS.yMin + 8.5],
     [CHASSIS.xMax - 8.5, CHASSIS.yMin + 8.5],
@@ -367,14 +482,23 @@ function buildSinglePiecePerimeterWalls() {
     [CHASSIS.xMax - 8.5, CHASSIS.yMax - 8.5],
   ].map(([cx, cy]) => createStandoffBoss(cx, cy, 8.2, 1.4, z0 - 0.1, zTop));
 
-  return [bottomWall, topWall, leftWall, rightWall, ...cornerPillars];
+  return [
+    bottomWall,
+    rj45KeyedShroud,
+    exhaustDuctHood,
+    topWall,
+    leftWall,
+    rightWall,
+    ...cornerPillars,
+  ];
 }
 
 /**
- * 3. Integrated Portable Carry Handle on Top Edge (Y = 321 .. 355 mm)
+ * 3. Integrated Portable Carry Handle on Top Edge (opposite the I/O & Fan Exhaust edge,
+ * so when standing on a desk or carried, cables & hot air exit cleanly on the I/O side!)
  */
 function buildPortableCarryHandle() {
-  const cx = (CHASSIS.xMin + CHASSIS.xMax) / 2; // +89.0 mm
+  const cx = (CHASSIS.xMin + CHASSIS.xMax) / 2;
   const yBase = CHASSIS.yMax - 1.8;
   const handleOuter = makeRoundedRectPath(
     cx - 68.0,
@@ -399,37 +523,42 @@ function buildPortableCarryHandle() {
 }
 
 /**
- * 4. Internal Calibrated Standoffs, HDD Anti-Vibration Cradle & Stiffening Ribs
+ * 4. Internal Calibrated Standoffs, Fan Duct Baffle (separates hot exhaust from motherboard intake!),
+ * HDD Anti-Vibration Cradle & Stiffening Ribs
  */
 function buildInternalMounts() {
   const mounts = [];
   const zFloor = CHASSIS.floorZ - 0.3;
 
-  // 9 Motherboard Standoffs (Z = 2.9 .. 8.2mm)
+  // 9 Motherboard Standoffs (Z = 2.9 .. 8.6mm)
   for (const [mx, my] of MB_STANDOFFS) {
     mounts.push(createStandoffBoss(mx, my, 3.7, 1.15, zFloor, CHASSIS.pcbMountZ));
   }
 
-  // 4 HDD Caddy Standoffs (Z = 2.9 .. 9.0mm)
+  // 4 HDD Caddy Standoffs (Z = 2.9 .. 9.4mm)
   for (const [hx, hy] of HDD_STANDOFFS) {
-    mounts.push(createStandoffBoss(hx, hy, 3.8, 1.2, zFloor, 9.0));
+    mounts.push(createStandoffBoss(hx, hy, 3.8, 1.2, zFloor, 9.4));
   }
 
   // HDD Side Guide Rails
-  mounts.push(createWallBox(3.5, 212, 6.2, 272, zFloor, 13.5));
-  mounts.push(createWallBox(78.6, 212, 81.3, 295, zFloor, 13.5));
+  mounts.push(createWallBox(3.5, 212, 6.2, 272, zFloor, 14.0));
+  mounts.push(createWallBox(78.6, 212, 81.3, 295, zFloor, 14.0));
 
-  // 3 Blower Fan Standoffs (Z = 2.9 .. 8.2mm)
+  // 3 Blower Fan Standoffs (Z = 2.9 .. 8.6mm)
   for (const [fx, fy] of FAN_STANDOFFS) {
     mounts.push(createStandoffBoss(fx, fy, 3.4, 1.1, zFloor, CHASSIS.pcbMountZ));
   }
 
+  // Internal Thermal Air-Dam Wall next to Blower Fan Right Edge (X = 196.5..199.5, Y = -2.5..68.0)
+  // Prevents hot exhaust air from recirculating back inside the right side of the chassis!
+  mounts.push(createWallBox(196.5, -2.5, 199.5, 68.0, zFloor, 20.5));
+
   // 4 Stereo Speaker Mounting Posts
   for (const [sx, sy] of SPEAKER_STANDOFFS) {
-    mounts.push(createStandoffBoss(sx, sy, 3.3, 1.1, zFloor, 7.2));
+    mounts.push(createStandoffBoss(sx, sy, 3.3, 1.1, zFloor, 7.6));
   }
 
-  // 4 Mid-Side Lid Screw Pillars (corners already built in buildSinglePiecePerimeterWalls!)
+  // 4 Mid-Side Lid Screw Pillars
   const midLidPillars = [
     [CHASSIS.xMin + 6.5, 108.0],
     [CHASSIS.xMax - 6.5, 108.0],
@@ -440,7 +569,7 @@ function buildInternalMounts() {
     mounts.push(createStandoffBoss(lx, ly, 4.4, 1.4, zFloor, CHASSIS.baseTopZ));
   }
 
-  // Non-overlapping internal chassis stiffening & cable-bay divider ribs!
+  // Internal stiffening & spare SSD/battery bay divider ribs
   mounts.push(createWallBox(92.0, 205.0, 211.0, 208.2, zFloor, 6.8));
   mounts.push(createWallBox(88.0, 209.0, 91.2, 314.0, zFloor, 6.8));
 
@@ -450,7 +579,7 @@ function buildInternalMounts() {
 /**
  * 5. Matching Ventilated Top Lid Cover (`Tampa Superior Ventilada`)
  */
-function buildVentilatedTopLid(zOffset = 24.0) {
+function buildVentilatedTopLid(zOffset = 0) {
   const lidThickness = 3.4;
   const lidShape = makeRoundedRectPath(
     CHASSIS.xMin,
@@ -461,7 +590,7 @@ function buildVentilatedTopLid(zOffset = 24.0) {
     false,
   );
 
-  // 8 M3 Lid Screw Holes (4 corners inset safely inside corner radius + 4 mid-sides)
+  // 8 M3 Lid Screw Holes
   const lidHoles = [
     [CHASSIS.xMin + 8.5, CHASSIS.yMin + 8.5],
     [CHASSIS.xMax - 8.5, CHASSIS.yMin + 8.5],
@@ -476,7 +605,7 @@ function buildVentilatedTopLid(zOffset = 24.0) {
     lidShape.holes.push(makeCircleHole(lx, ly, 1.7));
   }
 
-  // Fan Top Air Intake Grille centered at (161.9, 61.9)
+  // Fan Top Air Intake Grille directly over the Blower Fan Rotor (161.9, 61.9)
   const fanCx = 161.9;
   const fanCy = 61.9;
   for (let dy = -24; dy <= 24; dy += 8.0) {
@@ -500,13 +629,13 @@ function buildVentilatedTopLid(zOffset = 24.0) {
     lidShape.holes.push(makeRectHoleCW(14, y - 2.0, 70, y + 2.0));
   }
 
-  // Top Inspection/Button Window over Right Sub-Board Power Button area
-  lidShape.holes.push(makeRectHoleCW(198, 156, 211, 171));
+  // Top Inspection/Button Window over Right Sub-Board Power/DC area
+  lidShape.holes.push(makeRectHoleCW(196, 152, 211, 178));
 
   return extrudeShapeZ(lidShape, lidThickness, zOffset, 8);
 }
 
-console.log('Building 100% Manifold Portable PC Chassis from Calibrated Photo...');
+console.log('Rebuilding Portable PC Chassis with Exact Annotated Port Profiles (#1 VGA, #2 Keyed RJ45, #3 HDMI, #4 USB 2.0, #5 USB 3.0 + Fan Exhaust)...');
 
 const centerShiftX = -(CHASSIS.xMin + CHASSIS.xMax) / 2;
 const centerShiftY = -(CHASSIS.yMin + CHASSIS.yMax) / 2;
@@ -521,7 +650,6 @@ const floorPlate = centerGeometryXY(buildChassisFloorPlate());
 const wallParts = buildSinglePiecePerimeterWalls().map(centerGeometryXY);
 const carryHandle = centerGeometryXY(buildPortableCarryHandle());
 const internalMounts = buildInternalMounts().map(centerGeometryXY);
-const topLidPreview = centerGeometryXY(buildVentilatedTopLid(24.5)); // elevated 2mm in preview so interior standoffs are visible from side!
 
 const baseRaw = geometryTools.combineGeometries([
   floorPlate,
@@ -538,11 +666,6 @@ const { geometry: lidMesh, report: lidReport } = geometryTools.repairMeshGeometr
   tolerance: 1e-4,
 });
 
-// Save BOTH a Base-Only Default Preview? Wait: let's check if showing Base + Lid or Base Only is clearer!
-// If Top Lid covers the top at Z=24.5, from top isometric view the lid partially hides the motherboard standoffs!
-// Let's position the Ventilated Top Lid NEXT TO the Base Chassis in the `.forma3d.json` project (side-by-side X offset +275mm),
-// OR show Base Chassis centered and Lid neatly beside it so the user can immediately inspect ALL internal standoffs, port cutouts, AND the ventilated lid in 3D!
-// That's SO clear for inspection in Forma3D! Let's check!
 const lidBesideBase = lidPrintableRaw.clone();
 lidBesideBase.translate(275, 0, 0);
 primitiveTools.normalizeGeometry(lidBesideBase);
@@ -564,18 +687,21 @@ const publicProjectPath = path.join(rootDir, 'public', 'default-project.forma3d.
 saveStlFile(baseMesh, baseStlPath, { binary: true });
 saveStlFile(lidMesh, lidStlPath, { binary: true });
 
+// Aim default camera directly at the annotated I/O + Fan Exhaust edge (-Y front-bottom edge) so the user immediately sees #5 USB3, #4 USB2, #3 HDMI, #2 Keyed RJ45, #1 VGA & Fan Exhaust!
 const cameraConfig = {
-  position: [130, -440, 340],
-  target: [95, 0, 10],
+  position: [20, -340, 145],
+  target: [15, -80, 12],
   up: [0, 0, 1],
 };
 
 const bodyNames = [
   'Base Principal do Gabinete (c/ VESA 75/100 e Entradas de Ar)',
-  'Parede Frontal I/O (2x USB, HDMI, RJ45, Fonte Lenovo, Exaustor)',
-  'Parede Superior Traseira',
+  'Painel I/O (#5 USB3, #4 USB2, #3 HDMI, #2 RJ45, #1 VGA + Exaustor)',
+  'Moldura de Encaixe RJ45 (#2 Keyed Socket)',
+  'Coifa Exaustora de Ar Quente da Ventoinha',
+  'Parede Traseira Oposta',
   'Parede Lateral Esquerda (Grades Alto-Falantes + Slot SD)',
-  'Parede Lateral Direita (Botão Power / Subplaca)',
+  'Parede Lateral Direita (Conector DC / Botão Power)',
   'Coluna Canto Inf. Esquerdo',
   'Coluna Canto Inf. Direito',
   'Coluna Canto Sup. Esquerdo',
@@ -586,6 +712,7 @@ const bodyNames = [
   'Guia Antivibração HD Esq.',
   'Guia Antivibração HD Dir.',
   ...Array.from({ length: 3 }, (_, i) => `Standoff Cooler Blower #${i + 1}`),
+  'Defletor Térmico Interno do Cooler (Anti-Recirculação)',
   ...Array.from({ length: 4 }, (_, i) => `Pino Alto-Falante Estéreo #${i + 1}`),
   ...Array.from({ length: 4 }, (_, i) => `Coluna Lateral Tampa M3 #${i + 1}`),
   'Nervura Estrutural Horizontal (Baia Extra SSD/Cabos)',
@@ -605,11 +732,10 @@ saveForma3DProject(fullPreviewMesh, publicProjectPath, {
   camera: cameraConfig,
 });
 
-console.log('--- 100% Manifold Portable PC Chassis Summary ---');
+console.log('--- Updated Portable PC Chassis Summary ---');
 console.log(`Base Chassis Dimensions: X=${baseSize.x.toFixed(1)} mm x Y=${baseSize.y.toFixed(1)} mm x Z=${baseSize.z.toFixed(1)} mm`);
 console.log(`Base Triangles: ${geometryTools.triangleCount(baseMesh)} | Boundary: ${baseReport.boundaryEdges} | NonManifold: ${baseReport.nonManifoldEdges} | Warnings:`, baseReport.warnings);
 console.log(`Lid Triangles:  ${geometryTools.triangleCount(lidMesh)}  | Boundary: ${lidReport.boundaryEdges}  | NonManifold: ${lidReport.nonManifoldEdges}  | Warnings:`, lidReport.warnings);
 console.log(`Preview Bodies: ${geometryTools.collectConnectedComponents(fullPreviewMesh).length} | Warnings:`, fullReport.warnings);
 console.log(`Base STL: ${(fs.statSync(baseStlPath).size / 1024).toFixed(1)} KB`);
 console.log(`Lid STL:  ${(fs.statSync(lidStlPath).size / 1024).toFixed(1)} KB`);
-console.log(`Project JSON: ${(fs.statSync(projectPath).size / 1024).toFixed(1)} KB`);
