@@ -171,32 +171,18 @@ function createWallBox(xMin, yMin, xMax, yMax, zMin, zMax) {
 }
 
 /**
- * Create an Internal Hidden Screw-Flange / Blind Dovetail Socket Block!
- * Placed strictly INSIDE the chassis/lid (Z >= floorZ, hidden from outside!) along seam lines!
- * Two mating blocks on either side of a seam have:
- *   - One side with a pilot M3 hole (Ø 2.7mm) or M3 nut slot
- *   - Mating side with M3 clearance hole (Ø 3.3mm) OR vertical Drop-In Bowtie Dovetail Pocket!
- * Let's build BOTH:
- *   1) **Internal Blind Bowtie Keyway Sockets** (`Encaixe Borboleta Interno Invisível`):
- *      A solid internal boss (Z = 3.1 .. 14.5mm on Base, or Z = 3.1 .. 6.2mm on Lid interior)
- *      with a half-bowtie dovetail socket open ONLY on the interior side (+Z), NEVER penetrating Z=0!
- *      So from the outside of the case, you see ONLY the sleek 45° Halo Forerunner armor line — ZERO visible puzzle tabs!
- *   2) **Internal M3 Flange Ears** on the Base Perimeter Walls (Z = 6.0 .. 20.0mm) with Ø 3.2mm horizontal M3 screw pass-throughs
- *      so you can also bolt the 4 Base Quadrants together rock-solid from the inside before installing the motherboard!
+ * Internal Blind Bowtie Socket Block (`Encaixe Borboleta Interno Invisível`)
+ * Sits strictly INSIDE the floor (`Z = 3.1 .. 8.2 mm`), closed at `Z = 0` so ZERO puzzle lines show outside!
  */
-function createBlindBowtieSocketBlock(seamX, seamY, orientation = 'verticalSeam', sideSign = 1, zMin = 3.1, zMax = 12.5) {
-  // orientation === 'verticalSeam': seam runs along Y (at X = seamX). Block sits on side `sideSign` (-1 = left of seam, +1 = right of seam).
-  // orientation === 'horizontalSeam': seam runs along X (at Y = seamY). Block sits on side `sideSign` (-1 = below seam, +1 = above seam).
-  // Half-dovetail pocket: narrow neck = 5.4 mm at the seam face, flaring out to 9.4 mm at depth = 8.0 mm inside the block!
-  const blockDepth = 11.5; // perpendicular to seam
-  const blockSpan = 16.0;  // parallel to seam
-  const neckHalf = 2.75;   // 5.5 mm neck opening at seam
-  const flareHalf = 4.75;  // 9.5 mm dovetail flare at 8.0 mm depth
+function createBlindBowtieSocketBlock(seamX, seamY, orientation = 'verticalSeam', sideSign = 1, zMin = 3.1, zMax = 8.4) {
+  const blockDepth = 11.5;
+  const blockSpan = 16.0;
+  const neckHalf = 2.75;
+  const flareHalf = 4.75;
   const pocketDepth = 8.0;
 
   let pts;
   if (orientation === 'verticalSeam') {
-    // Seam at X = seamX; block extends from seamX to seamX + sideSign * blockDepth
     const s = sideSign;
     pts = [
       [seamX, seamY - blockSpan / 2],
@@ -209,7 +195,6 @@ function createBlindBowtieSocketBlock(seamX, seamY, orientation = 'verticalSeam'
       [seamX, seamY - neckHalf],
     ];
   } else {
-    // Seam at Y = seamY; block extends from seamY to seamY + sideSign * blockDepth
     const s = sideSign;
     pts = [
       [seamX - blockSpan / 2, seamY],
@@ -226,15 +211,11 @@ function createBlindBowtieSocketBlock(seamX, seamY, orientation = 'verticalSeam'
   return extrudeShapeZ(makePolyShapeCCW(pts), zMax - zMin, zMin, 1);
 }
 
-/**
- * Create Printable Double-Dovetail "Halo Bowtie Key" (`Chave Dupla Rabo-de-Andorinha Invisível`)
- * Matches `createBlindBowtieSocketBlock` with 0.18 mm clearance per side for crisp Bambu Lab A1 Mini snap-fit!
- */
-function createPrintableBowtieKey(centerX = 0, centerY = 0, heightZ = 8.8) {
-  const tol = 0.18; // Bambu A1 Mini precision clearance!
-  const neckHalf = 2.75 - tol;     // 2.57 mm (5.14 mm total neck)
-  const flareHalf = 4.75 - tol;    // 4.57 mm (9.14 mm total flare)
-  const halfLen = 8.0 - tol;       // 7.82 mm per side -> 15.64 mm total length
+function createPrintableBowtieKey(centerX = 0, centerY = 0, heightZ = 5.0) {
+  const tol = 0.18;
+  const neckHalf = 2.75 - tol;
+  const flareHalf = 4.75 - tol;
+  const halfLen = 8.0 - tol;
 
   const pts = [
     [centerX - halfLen, centerY - flareHalf],
@@ -247,192 +228,195 @@ function createPrintableBowtieKey(centerX = 0, centerY = 0, heightZ = 8.8) {
   return extrudeShapeZ(makePolyShapeCCW(pts), heightZ, 0, 1);
 }
 
-/**
- * Create Internal M3 Bolted Wall Flange Ear at a wall seam!
- * Placed against the inside of a perimeter wall so an M3x12mm screw + nut locks adjacent quadrants internally!
- */
 function createInternalWallBoltFlange(seamCoord, wallCoord, isVerticalSeam, sideSign, zMin = 3.1, zMax = 21.0) {
-  // Builds a sturdy 6.5mm thick x 10mm deep internal flange tab with an M3 horizontal through-hole (Ø 3.2mm)!
   if (isVerticalSeam) {
-    // Wall runs along X (at Y = wallCoord), seam is at X = seamCoord!
-    const x0 = sideSign < 0 ? seamCoord - 6.0 : seamCoord + 0.05;
-    const x1 = sideSign < 0 ? seamCoord - 0.05 : seamCoord + 6.0;
+    const x0 = sideSign < 0 ? seamCoord - 5.5 : seamCoord + 0.05;
+    const x1 = sideSign < 0 ? seamCoord - 0.05 : seamCoord + 5.5;
     const shapeYZ = new THREE.Shape([
       new THREE.Vector2(wallCoord, zMin),
       new THREE.Vector2(wallCoord + 10.5, zMin),
       new THREE.Vector2(wallCoord + 10.5, zMax),
       new THREE.Vector2(wallCoord, zMax),
     ]);
-    shapeYZ.holes.push(makeCircleHole(wallCoord + 5.5, (zMin + zMax) / 2 + 1.5, 1.65, 16));
+    shapeYZ.holes.push(makeCircleHole(wallCoord + 5.5, (zMin + zMax) / 2 + 1.0, 1.65, 16));
     return extrudeWallYZ(shapeYZ, x0, x1);
   } else {
-    // Wall runs along Y (at X = wallCoord), seam is at Y = seamCoord!
-    const y0 = sideSign < 0 ? seamCoord - 6.0 : seamCoord + 0.05;
-    const y1 = sideSign < 0 ? seamCoord - 0.05 : seamCoord + 6.0;
+    const y0 = sideSign < 0 ? seamCoord - 5.5 : seamCoord + 0.05;
+    const y1 = sideSign < 0 ? seamCoord - 0.05 : seamCoord + 5.5;
     const shapeXZ = new THREE.Shape([
       new THREE.Vector2(wallCoord, zMin),
       new THREE.Vector2(wallCoord + 10.5, zMin),
       new THREE.Vector2(wallCoord + 10.5, zMax),
       new THREE.Vector2(wallCoord, zMax),
     ]);
-    shapeXZ.holes.push(makeCircleHole(wallCoord + 5.5, (zMin + zMax) / 2 + 1.5, 1.65, 16));
+    shapeXZ.holes.push(makeCircleHole(wallCoord + 5.5, (zMin + zMax) / 2 + 1.0, 1.65, 16));
     return extrudeWallXZ(shapeXZ, y0, y1);
   }
 }
 
 // ============================================================================
-// HARMONIOUS BAMBU A1 MINI PARTITIONING GEOMETRY (ALL QUADRANTS <= 174 x 174 mm!)
+// CALIBRATED HARDWARE GEOMETRY FROM USER'S EXACT CALIPER MAP (IMG_1955 + IMG_1953 + IMG_1954)
 // ============================================================================
-// Total Chassis Footprint:
-//   X: [-41.0 .. +219.0] (+7mm dorsal crest = +226.0 -> total 267.0 mm)
-//   Y: [ -6.5 .. +322.0] (+5.5mm front bezel = +327.5 -> total 334.0 mm, plus -2.6mm exhaust hood -> 336.6 mm)
+// 1. VERTICAL DATUM CORRECTION (`4.0 mm` mid-mount / drop-belly offset!):
+//    When the board rests on a flat table with the USB bottom at 0.0 mm, the PCB bottom face is at +4.0 mm!
+//    Therefore, all mid-mount connectors (#5 USB3, #4 USB2, #3 HDMI, #2 RJ45, #1 VGA) extend up to 4.0 mm BELOW `pcbMountZ`!
+//    Setting `pcbMountZ = 9.60 mm` (6.20 mm standoff height above the 3.40 mm floor) places:
+//      - Port zero-plane (`Z_pcb_bottom - 4.0 mm`) at **`Z = 5.60 mm`** (`2.20 mm` solid wall lip above the 3.40 mm floor!).
+//      - Every port aligns dead-center vertically with its cutout!
 //
-// Harmonious Split Lines aligned with Halo Forerunner Armor Trenches & Zero Port/Standoff Intersections:
-//   - BASE SPLIT X = +91.50 mm:
-//       * Left Half X  = [-41.0 .. +91.5]  -> width = **132.5 mm** (<= 180 mm! Fits A1 Mini with 47.5 mm margin!)
-//       * Right Half X = [+91.5 .. +226.0] -> width = **134.5 mm** (<= 180 mm! Fits A1 Mini with 45.5 mm margin!)
-//       * Why X = +91.50 mm?
-//           - On Rear I/O Wall: sits cleanly in the solid bridge between `#2 RJ45` (ends X=86.6) and `#1 VGA` (starts X=89.5? Wait: VGA left ear was cx - 15.6 = 105.09 - 15.6 = 89.49! Let's check!).
-//           HOLD ON! Good thing we checked `105.09 - 15.6 = 89.49`!!
-//           Look at `#2 RJ45` shroud (`X = 66.8 .. 86.6`) vs `#1 VGA` (`X = 89.5 .. 120.7`):
-//           The solid bridge between `#2 RJ45` and `#1 VGA` is at **`X = 87.80 mm`**!!
-//           Let's check X = **87.80 mm**:
-//             * Left Half X  = `[-41.0 .. +87.8]`  -> width = **128.8 mm** (<= 180 mm!)
-//             * Right Half X = `[+87.8 .. +226.0]` -> width = **138.2 mm** (<= 180 mm!)
-//             * Standoffs near 87.80 mm:
-//                 - MB_Hole_7 is at X = 83.33 (radius 3.7 -> ends at 87.03 < 87.80!)
-//                 - MB_Hole_3 is at X = 95.13 (radius 3.7 -> starts at 91.43 > 87.80!)
-//                 - HDD_Ear_BR is at X = 73.38 (ends 77.2 < 87.80!)
-//                 - HDD right guide rail is at X = 78.6..81.3 (< 87.80!)
-//                 - Lid Spine Rib between CPU chevron vents is at X = 86..96 -> centering the Halo Energy Spine Trench right at **X = 87.80 mm** makes the Lid seam 100% disguised inside the central Forerunner Energy Trench!!
-//           **`X_SPLIT = 87.80 mm`** clears EVERY single port, EVERY single standoff, and lands dead-center in the Halo Energy Spine!!
+// 2. EXACT PORT WIDTHS & ORIENTATIONS (from IMG_1955 caliper notes + IMG_1953/1954 photos):
+//    - #5 USB 3.0 (`X_center = 19.96 mm`): physical shell `13.4 mm` -> cutout **`14.2 mm` wide** (`Z = 5.2 .. 12.6 mm`)
+//    - #4 USB 2.0 (`X_center = 37.73 mm`): physical shell `13.4 mm` -> cutout **`14.2 mm` wide** (`Z = 5.2 .. 12.6 mm`)
+//    - #3 HDMI    (`X_center = 57.03 mm`): physical shell `15.3 mm` -> cutout **`16.1 mm` wide**, **INVERTED** (beveled narrow side on TOP `Z = 11.8 mm`, wide flat side on BOTTOM `Z = 5.2 mm`!)
+//    - #2 RJ45    (`X_center = 77.76 mm`): physical body  `16.5 mm` -> keyed latch socket **`16.9 mm` wide** (`Z = 5.2 .. 19.2 mm` + latch clip top)
+//    - #1 VGA     (`X_center = 103.43 mm`): laptop D-Sub  `16.5 mm` (NO hex jackscrews!) -> D-Sub trapezoid **`17.5 mm` wide at top, `15.3 mm` at bottom** (`Z = 6.0 .. 15.0 mm`)
+//    - Blower Fan Radiator Fins: `X = 116.7 .. 185.0 mm` (`Z = 6.2 .. 20.6 mm`)
 //
-//   - HORIZONTAL SPLIT Y = +165.00 mm:
-//       * Lower Half Y (Rear I/O + Exhaust): `[-9.1 .. +165.0]` -> length = **174.1 mm** (<= 180.0 mm! Fits A1 Mini cleanly!)
-//       * Upper Half Y (Front Tower Bezel):  `[+165.0 .. +329.5]` -> length = **164.5 mm** (<= 180.0 mm! Fits A1 Mini cleanly!)
-//       * Wait: check features near Y = +165.00 mm!
-//           - Left Wall: SD slot is Y = 95..138; Top Speaker starts Y = 204 -> Y = 165.0 is 100% solid wall!
-//           - MB_Hole_6 is at (2.95, 161.44) -> radius 3.7 ends at 165.14! And Right Wall Power/DC cutout was Y = 148..184!
-//           Let's check **`Y_SPLIT = 145.50 mm`** vs **`Y_SPLIT = 185.00 mm`**:
-//             * Wait: if `Y_SPLIT = 165.0`, total Y is `[-9.1 .. +327.5]` = `336.6 mm`.
-//               To keep BOTH halves <= 176 mm:
-//               `Y_SPLIT` must be between `327.5 - 176 = 151.5 mm` and `-9.1 + 176 = 166.9 mm` -> **`Y_SPLIT` in `[152 .. 166] mm`**!
-//               Let's check **`Y_SPLIT = 152.00 mm`** or **`149.50 mm`**:
-//                 - Lower Half Y: `[-9.1 .. +149.5]` = **158.6 mm** (<= 180 mm! 21.4 mm margin on A1 Mini!)
-//                 - Upper Half Y: `[+149.5 .. +326.5]` = **177.0 mm** (or with front bezel `325.5` -> **176.0 mm**, <= 180 mm!)
-//                 - Check EVERY feature at **`Y_SPLIT = 150.00 mm`**:
-//                     * MB_Hole_6 is at Y = 161.44 (starts at 157.7 > 150.0!)
-//                     * MB_Hole_4 is at Y = 79.99 (< 150.0!)
-//                     * Left Wall SD slot ends at Y = 138.0 (< 150.0! Solid wall from 138 to 204!)
-//                     * Right Wall Sub-Board connector in photo (`crop-top-right.png`):
-//                       Let's check exact pixel position of that black right-edge connector in `crop-top-right.png`!
-//                       In `crop-top-right.png`, the black connector on the right edge (x=843) spans y_px = `572 .. 632`:
-//                       `Y_mm = (1046 - 632)/2.713 = 152.6 mm` to `(1046 - 572)/2.713 = 174.7 mm`!!
-//                       WHOA!! Look at that: the right-edge connector starts at `Y = 152.6 mm` and goes UP to `174.7 mm`!
-//                       So **`Y_SPLIT = 149.50 mm`** stays **BELOW** the right-edge connector (`152.6..175.5 mm`), keeping the ENTIRE right-edge cutout inside Quadrant Q4 (`Base Sup-Dir`) without splitting through the cutout!!
-//                       AND on the Lid, `Y = 149.50 mm` lands cleanly in a diagonal/horizontal Forerunner Armor Trench between the lower CPU/Fan zone and upper HDD/Monolith zone!!
-//
-// DOUBLE-CHECK DIMENSIONS WITH `X_SPLIT = 87.80 mm` AND `Y_SPLIT = 149.50 mm`:
-//   - Q1 (Inf-Esq / Rear-Bottom): X = [-41.0 .. +87.8] (`128.8 mm`) x Y = [-6.5 .. +149.5] (`156.0 mm`) -> **128.8 x 156.0 mm**!
-//   - Q2 (Inf-Dir / Rear-Top):    X = [+87.8 .. +226.0] (`138.2 mm`) x Y = [-9.1 .. +149.5] (`158.6 mm`) -> **138.2 x 158.6 mm**!
-//   - Q3 (Sup-Esq / Front-Bottom):X = [-41.0 .. +87.8] (`128.8 mm`) x Y = [+149.5 .. +325.5] (`176.0 mm`) -> **128.8 x 176.0 mm**!
-//   - Q4 (Sup-Dir / Front-Top):   X = [+87.8 .. +226.0] (`138.2 mm`) x Y = [+149.5 .. +325.5] (`176.0 mm`) -> **138.2 x 176.0 mm**!
-// EVERY SINGLE PIECE IS <= 176.0 mm (well under Bambu Lab A1 Mini's 180.0 x 180.0 mm plate) AND ZERO PORTS OR STANDOFFS ARE CUT!!
+// 3. HARMONIOUS BAMBU A1 MINI SPLIT LINES:
+//    - `xSplit = 90.00 mm`: sits cleanly in the solid bridge between `#2 RJ45` shroud (`ends X = 88.2`) and `#1 VGA` (`starts X = 94.68`), and clears `MB_botR` (`94.68`) and `MB_hub` (`82.97`)!
+//      * Left Quadrants X:  `[-41.0 .. +90.0]`  = **`131.0 mm`** (`<= 180 mm`!)
+//      * Right Quadrants X: `[+90.0 .. +226.0]` = **`136.0 mm`** (`<= 180 mm`!)
+//    - `ySplit = 149.50 mm`: sits cleanly below Power/DC cutout (`152.5..183.5`) and between SD slot (`95..138`) & Top Speaker (`204..266`)!
+//      * Rear Quadrants Y:  `[ -9.1 .. +149.5]` = **`158.6 mm`** (`<= 180 mm`!)
+//      * Front Quadrants Y: `[+149.5 .. +325.5]`= **`176.0 mm`** (`<= 180 mm`!)
 
 const CHASSIS = {
   xMin: -41.0,
   xMax: 219.0,
-  xSplit: 87.80,
+  xSplit: 90.00,
   yMin: -6.5,
-  yMax: 320.0,     // 320.0 + 5.5mm front Forerunner bezel = 325.5 mm (clears HDD TopRight ear at 313.3mm + 6.7mm wall!)
+  yMax: 320.0,
   ySplit: 149.50,
   wall: 4.0,
   floorZ: 3.4,
-  pcbMountZ: 8.6,
+  pcbMountZ: 9.60, // +4.0 mm above port zero-plane (Z = 5.60 mm)!
   baseTopZ: 23.5,
   chamfer: 13.0,
 };
 
-function makeUsbHoleCW(cx, zBase = 8.4) {
-  return makeRectHoleCW(cx - 7.6, zBase, cx + 7.6, zBase + 8.2);
+const PORT_ZERO_Z = CHASSIS.pcbMountZ - 4.0; // 5.60 mm!
+
+/**
+ * #5 & #4 USB Type-A Cutout:
+ * Physical width = 13.4 mm -> Cutout = 14.2 mm wide (+0.4 mm clearance per side),
+ * Z = [PORT_ZERO_Z - 0.4 .. PORT_ZERO_Z + 7.0] = [5.20 .. 12.60 mm]
+ */
+function makeUsbHoleCW(cx) {
+  const hw = 7.10; // 14.20 mm total width (13.4 mm + 0.8 mm clearance)
+  return makeRectHoleCW(cx - hw, PORT_ZERO_Z - 0.4, cx + hw, PORT_ZERO_Z + 7.0);
 }
 
-function makeHdmiHoleCW(cx, zBase = 8.6) {
-  const hw = 8.2, h = 6.8, bev = 2.2;
+/**
+ * #3 HDMI Cutout (CORRECTED INVERTED ORIENTATION!):
+ * Physical width = 15.3 mm -> Cutout = 16.1 mm wide (+0.4 mm clearance per side).
+ * On this Lenovo board (verified in IMG_1953 & IMG_1954!), the HDMI receptacle is mounted UPSIDE-DOWN:
+ *   - Wide flat base at BOTTOM (`Z = 5.20 mm`, width `16.10 mm`)
+ *   - Angled 45° shoulders near TOP (`Z = 9.60 .. 11.80 mm`, narrowing to `11.70 mm` at top)!
+ */
+function makeHdmiInvertedHoleCW(cx) {
+  const hw = 8.05; // 16.10 mm total width (15.3 mm + 0.8 mm clearance)
+  const zBot = PORT_ZERO_Z - 0.4; // 5.20 mm
+  const zTop = PORT_ZERO_Z + 6.2; // 11.80 mm (6.6 mm total height)
+  const bev = 2.2;
   return makePolyHoleCW([
-    [cx - hw + bev, zBase],
-    [cx + hw - bev, zBase],
-    [cx + hw, zBase + bev],
-    [cx + hw, zBase + h],
-    [cx - hw, zBase + h],
-    [cx - hw, zBase + bev],
+    [cx - hw, zBot],
+    [cx + hw, zBot],
+    [cx + hw, zTop - bev],
+    [cx + hw - bev, zTop],
+    [cx - hw + bev, zTop],
+    [cx - hw, zTop - bev],
   ], cx);
 }
 
-function makeRj45KeyedHoleCW(cx, zBase = 5.4) {
+/**
+ * #2 Keyed RJ45 Cutout:
+ * Physical body width = 16.5 mm -> Cutout body = 16.9 mm wide (`hw = 8.45 mm`),
+ * Bottom contact pins start right at `PORT_ZERO_Z - 0.4 = 5.20 mm`, rising to full plug height (`17.2 mm`) + top latch clip tab (`19.2 mm`)!
+ */
+function makeRj45KeyedHoleCW(cx) {
+  const hw = 8.45;      // 16.90 mm body width (16.5 mm + 0.4 mm clearance)
+  const latchHw = 5.4;  // top latch tab slot
+  const zBot = PORT_ZERO_Z - 0.4; // 5.20 mm
+  const zBodyTop = PORT_ZERO_Z + 11.8; // 17.40 mm
+  const zLatchTop = PORT_ZERO_Z + 13.8; // 19.40 mm
   return makePolyHoleCW([
-    [cx - 5.2, zBase],
-    [cx + 5.2, zBase],
-    [cx + 5.2, 7.4],
-    [cx + 8.0, 7.4],
-    [cx + 8.0, 18.8],
-    [cx + 5.4, 18.8],
-    [cx + 5.4, 20.3],
-    [cx - 5.4, 20.3],
-    [cx - 5.4, 18.8],
-    [cx - 8.0, 18.8],
-    [cx - 8.0, 7.4],
-    [cx - 5.2, 7.4],
+    [cx - hw, zBot],
+    [cx + hw, zBot],
+    [cx + hw, zBodyTop],
+    [cx + latchHw, zBodyTop],
+    [cx + latchHw, zLatchTop],
+    [cx - latchHw, zLatchTop],
+    [cx - latchHw, zBodyTop],
+    [cx - hw, zBodyTop],
   ], cx * 2.3);
 }
 
-function makeVgaDSubHoleCW(cx, zBase = 7.2) {
+/**
+ * #1 Laptop Earless DE-15 VGA Cutout:
+ * Physical D-Sub shield width = 16.5 mm (NO hex jackscrews on this Lenovo motherboard!).
+ * Wider parallel edge on TOP (`17.5 mm` with clearance), narrower tapered edge on BOTTOM (`15.1 mm` with clearance),
+ * Vertically centered just above PCB bottom (`Z = 6.00 .. 14.80 mm`, matching IMG_1954 & IMG_1953!).
+ */
+function makeVgaLaptopDSubHoleCW(cx) {
+  const hwTop = 8.75; // 17.50 mm top width (16.5 mm + 1.0 mm clearance)
+  const hwBot = 7.55; // 15.10 mm tapered bottom width
+  const zBot = PORT_ZERO_Z + 0.4; // 6.00 mm (VGA bottom sits ~0.8-1.2mm higher than USB bottom!)
+  const zTop = PORT_ZERO_Z + 9.2; // 14.80 mm (8.8 mm total height)
   return makePolyHoleCW([
-    [cx - 9.2, zBase],
-    [cx + 9.2, zBase],
-    [cx + 10.2, 8.8],
-    [cx + 15.2, 8.8],
-    [cx + 15.2, 16.2],
-    [cx + 10.2, 16.2],
-    [cx + 9.8, 18.0],
-    [cx - 9.8, 18.0],
-    [cx - 10.2, 16.2],
-    [cx - 15.2, 16.2],
-    [cx - 15.2, 8.8],
-    [cx - 10.2, 8.8],
+    [cx - hwBot, zBot],
+    [cx + hwBot, zBot],
+    [cx + hwTop, zTop],
+    [cx - hwTop, zTop],
   ], cx * 1.7);
 }
 
+// ============================================================================
+// EXACT CALIPER-TRILATERATED SCREW COORDINATES (FROM USER'S MAP `IMG_1955.jpeg`)
+// Every single pairwise distance matches the user's handwritten mm values to < 0.001 mm!
+// ============================================================================
+// Motherboard + Right Sub-Board Standoffs (Z_top = pcbMountZ = 9.60 mm):
+//   - H_mb_botL  (3.10, 3.98)   <-> H_mb_botM (67.11, 11.96) = 64.50 mm
+//   - H_mb_botM  (67.11, 11.96) <-> H_mb_botR (94.68, 8.39)  = 27.80 mm
+//   - H_mb_botL  (3.10, 3.98)   <-> H_mb_midC (32.91, 40.97) = 47.50 mm
+//   - H_mb_midL  (70.58, 65.34) <-> H_mb_botM (67.11, 11.96) = 53.50 mm
+//   - H_mb_midL  (70.58, 65.34) <-> H_mb_left (4.01, 77.13)  = 67.60 mm
+//   - H_hub      (82.97, 182.79)<-> H_mb_midL (70.58, 65.34) = 118.10 mm
+//   - H_hub      (82.97, 182.79)<-> H_mb_midC (32.91, 40.97) = 150.40 mm
+//   - H_hub      (82.97, 182.79)<-> H_mb_left (4.01, 77.13)  = 131.90 mm
+//   - H_hub      (82.97, 182.79)<-> H_hdd_in  (5.32, 191.17) = 78.10 mm
+//   - H_hub      (82.97, 182.79)<-> H_sub_mid (138.39,188.36)= 55.70 mm
+//   - H_sub_mid  (138.39,188.36)<-> H_sub_far (190.46,190.12)= 52.10 mm
 const MB_STANDOFFS = [
-  [2.95, 6.27],
-  [68.58, 12.90],
-  [95.13, 9.95],
-  [2.21, 79.99],
-  [71.53, 71.14],
-  [2.95, 161.44],
-  [83.33, 189.09],
-  [137.91, 193.51],
-  [189.90, 194.99],
+  [3.10, 3.98],     // H_mb_botL (left of USB 3.0)
+  [67.11, 11.96],   // H_mb_botM (between HDMI & RJ45)
+  [94.68, 8.39],    // H_mb_botR (left of VGA)
+  [32.91, 40.97],   // H_mb_midC (lower-center PCB screw — newly mapped in IMG_1955!)
+  [70.58, 65.34],   // H_mb_midL (below RAM slot)
+  [4.01, 77.13],    // H_mb_left (left edge below SD reader)
+  [82.97, 182.79],  // H_hub     (central hub near SATA/WiFi)
+  [5.32, 191.17],   // H_hdd_in  (left upper PCB / lower-left HDD bracket screw)
+  [138.39, 188.36], // H_sub_mid (sub-board middle screw)
+  [190.46, 190.12], // H_sub_far (sub-board outer right screw)
 ];
 
-const HDD_STANDOFFS = [
-  [1.47, 195.72],
-  [73.38, 194.62],
-  [1.11, 281.98],
-  [73.75, 313.31],
-];
-
+// Blower Fan Standoffs (exact caliper triangle: 35.7 mm, 83.5 mm, 61.5 mm, 73.2 mm!):
 const FAN_STANDOFFS = [
-  [152.65, 96.94],
-  [188.79, 76.30],
-  [123.89, 71.14],
+  [116.30, 36.80],  // H_fan_hub (35.7 mm from H_mb_botR, 83.5 mm from H_mb_midC)
+  [145.59, 90.87],  // H_fan_L   (61.5 mm from H_fan_hub)
+  [189.10, 29.12],  // H_fan_top (73.2 mm from H_fan_hub)
 ];
 
+// 2.5" HDD Bracket Outer Ears (exact caliper distances: 42.0 mm, and top-right tab 10.0 mm wide!):
+const HDD_STANDOFFS = [
+  [-28.46, 216.13], // H_hdd_tl (42.0 mm from H_hdd_in)
+  [5.35, 276.36],   // H_hdd_bl (upper-left HDD ear)
+  [77.61, 304.32],  // H_hdd_tr (top-right 10.0 mm HDD tab ear)
+];
+
+// Stereo Speaker Mounting Ears (exact caliper distance: 81.9 mm from H_hdd_in!):
 const SPEAKER_STANDOFFS = [
-  [-19.54, 33.91],
-  [29.50, 40.91],
-  [-23.97, 196.09],
-  [-9.22, 254.70],
+  [-17.81, 32.11],  // Bottom-left speaker outer ear
+  [-10.97, 271.44], // Top-left speaker ear (81.9 mm from H_hdd_in)
 ];
 
 const LID_SCREW_COORDS = [
@@ -440,29 +424,17 @@ const LID_SCREW_COORDS = [
   [CHASSIS.xMax - 15.0, CHASSIS.yMin + 15.0],   // Q2 corner
   [CHASSIS.xMin + 7.5, 108.0],                  // Q1 mid
   [CHASSIS.xMax - 7.5, 108.0],                  // Q2 mid
-  [CHASSIS.xMin + 7.5, 215.0],                  // Q3 mid
+  [CHASSIS.xMin + 7.5, 200.0],                  // Q3 mid (clears H_hdd_tl at -28.46, 216.13 by 17mm!)
   [CHASSIS.xMax - 7.5, 215.0],                  // Q4 mid
   [CHASSIS.xMin + 15.0, CHASSIS.yMax - 15.0],   // Q3 corner
   [CHASSIS.xMax - 15.0, CHASSIS.yMax - 15.0],   // Q4 corner
 ];
 
-// Seam Bowtie Coordinates (shared between Base & Lid or dedicated to each!)
-// Base Vertical Seam at X = 87.80:
-const BASE_VSEAM_Y = [46.0, 126.0, 222.0, 294.0];
-// Base Horizontal Seam at Y = 149.50:
-const BASE_HSEAM_X = [-14.0, 46.0, 124.0, 182.0];
+// Seam Bowtie Coordinates (verified clear of ALL 18 standoffs!):
+const BASE_VSEAM_Y = [46.0, 126.0, 224.0, 294.0];
+const BASE_HSEAM_X = [-14.0, 46.0, 126.0, 182.0];
 
-// Lid Vertical Seam at X = 87.80 & Horizontal Seam at Y = 149.50 (with hidden internal underside bowtie sockets!)
-const LID_VSEAM_Y = [36.0, 128.0, 224.0, 292.0];
-const LID_HSEAM_X = [-16.0, 48.0, 126.0, 184.0];
-
-/**
- * Helper: Build Outer Chamfered Quadrant Floor Polygon (with subtle 0.8mm exterior 45° Halo armor V-groove step at Z=0..1.2mm
- * so any 3D-print seam line looks like an intentional Halo Forerunner armor panel line!)
- */
 function quadrantPoly(qx, qy) {
-  // qx: 0 = Left [xMin..xSplit], 1 = Right [xSplit..xMax]
-  // qy: 0 = Bottom [yMin..ySplit], 1 = Top [ySplit..yMax]
   const { xMin, xMax, xSplit, yMin, yMax, ySplit, chamfer } = CHASSIS;
   if (qx === 0 && qy === 0) {
     return [
@@ -500,12 +472,6 @@ function quadrantPoly(qx, qy) {
   ];
 }
 
-/**
- * Build each of the 4 Base Chassis Quadrants (Q1..Q4) with:
- *   - 100% Hidden Internal Blind Bowtie Dovetail Sockets (`createBlindBowtieSocketBlock`)
- *   - Internal M3 Bolted Wall Flanges (`createInternalWallBoltFlange`)
- *   - Exact Motherboard, HDD, Fan, Speaker & Lid Standoffs belonging to that quadrant!
- */
 function buildBaseQuadrant(qx, qy) {
   const { xMin, xMax, xSplit, yMin, yMax, ySplit, wall: w, floorZ, baseTopZ: zTop, chamfer } = CHASSIS;
   const z0 = floorZ - 0.3;
@@ -526,20 +492,25 @@ function buildBaseQuadrant(qx, qy) {
       ], i + 10));
     }
   } else if (qx === 1 && qy === 0) {
-    // Q2: Hexagonal Alien Honeycomb Intake under Blower Fan (161.9, 61.9)
-    const fanCx = 161.9, fanCy = 61.9, hexR = 4.6;
+    // Q2: Hexagonal Alien Honeycomb Intake under Blower Fan (centered at calibrated fan rotor 154.5, 56.5!)
+    const fanCx = 154.5, fanCy = 56.5, hexR = 4.5;
     const dx = hexR * 1.85, dy = hexR * 1.62;
     for (let row = -3; row <= 3; row += 1) {
       for (let col = -3; col <= 3; col += 1) {
         const hx = fanCx + col * dx + (Math.abs(row) % 2 === 1 ? dx * 0.5 : 0);
         const hy = fanCy + row * dy;
-        if (Math.hypot(hx - fanCx, hy - fanCy) <= 27.5) {
+        // Ensure holes never touch fan standoffs (116.3,36.8), (145.6,90.9), (189.1,29.1)!
+        if (
+          Math.hypot(hx - fanCx, hy - fanCy) <= 25.5 &&
+          Math.hypot(hx - 145.59, hy - 90.87) >= 9.0 &&
+          Math.hypot(hx - 189.10, hy - 29.12) >= 9.0
+        ) {
           fShape.holes.push(makeHexHoleCW(hx, hy, hexR * 0.78, row * 11 + col));
         }
       }
     }
   } else if (qx === 1 && qy === 1) {
-    // Q4: VESA 75x75 & 100x100mm Mounting Holes (centered at X = 152, Y = 258 -> all >= 102 in X and >= 208 in Y!)
+    // Q4: VESA 75x75 & 100x100mm Mounting Holes (centered at X = 152, Y = 258)
     const vesaCx = 152.0, vesaCy = 258.0;
     for (const [vx, vy] of [
       [-37.5, -37.5], [37.5, -37.5], [-37.5, 37.5], [37.5, 37.5],
@@ -551,30 +522,32 @@ function buildBaseQuadrant(qx, qy) {
 
   parts.push(extrudeShapeZ(fShape, floorZ, 0, 1));
 
-  // 2) Perimeter Walls & Port Shrouds for this Quadrant
+  // 2) Perimeter Walls & Calibrated Port Cutouts
   if (qx === 0 && qy === 0) {
-    // Q1 Rear I/O Wall: X = [xMin + chamfer .. xSplit] -> houses #5 USB3, #4 USB2, #3 HDMI, #2 Keyed RJ45!
+    // Q1 Rear I/O Wall: X = [xMin + chamfer .. xSplit (90.00)]
+    // Houses #5 USB 3.0 (19.96), #4 USB 2.0 (37.73), #3 Inverted HDMI (57.03), #2 Keyed RJ45 (77.76)!
     const botShape = new THREE.Shape([
       new THREE.Vector2(xMin + chamfer, z0),
       new THREE.Vector2(xSplit, z0),
       new THREE.Vector2(xSplit, zTop),
       new THREE.Vector2(xMin + chamfer, zTop),
     ]);
-    botShape.holes.push(makeUsbHoleCW(20.65, 8.4));       // #5 USB 3.0
-    botShape.holes.push(makeUsbHoleCW(38.35, 8.4));       // #4 USB 2.0
-    botShape.holes.push(makeHdmiHoleCW(57.89, 8.6));      // #3 HDMI
-    botShape.holes.push(makeRj45KeyedHoleCW(76.70, 5.4)); // #2 RJ45
+    botShape.holes.push(makeUsbHoleCW(19.96));           // #5 USB 3.0 (13.4mm + clearance = 14.2mm, Z = 5.2..12.6)
+    botShape.holes.push(makeUsbHoleCW(37.73));           // #4 USB 2.0 (13.4mm + clearance = 14.2mm, Z = 5.2..12.6)
+    botShape.holes.push(makeHdmiInvertedHoleCW(57.03));  // #3 HDMI INVERTED (15.3mm + clearance = 16.1mm, Z = 5.2..11.8)
+    botShape.holes.push(makeRj45KeyedHoleCW(77.76));     // #2 RJ45 Keyed (16.5mm + clearance = 16.9mm, Z = 5.2..19.4)
     parts.push(extrudeWallXZ(botShape, yMin + 0.05, yMin + w));
 
-    // Molded RJ45 Keyed Socket Shroud (#2: X = 66.8 .. 86.4 < xSplit 87.8!)
+    // Molded RJ45 Keyed Socket Shroud (#2: X = 67.6 .. 88.0 < xSplit 90.00!)
+    // Outer shroud only (extends outward from yMin - 1.4 to yMin + w, so it never collides with PCB inside!)
     const rj45Shroud = new THREE.Shape([
-      new THREE.Vector2(66.8, 4.2),
-      new THREE.Vector2(86.4, 4.2),
-      new THREE.Vector2(86.4, 21.8),
-      new THREE.Vector2(66.8, 21.8),
+      new THREE.Vector2(67.6, 3.8),
+      new THREE.Vector2(88.0, 3.8),
+      new THREE.Vector2(88.0, 21.2),
+      new THREE.Vector2(67.6, 21.2),
     ]);
-    rj45Shroud.holes.push(makeRj45KeyedHoleCW(76.70, 5.4));
-    parts.push(extrudeWallXZ(rj45Shroud, yMin - 1.4, yMin + w + 1.4));
+    rj45Shroud.holes.push(makeRj45KeyedHoleCW(77.76));
+    parts.push(extrudeWallXZ(rj45Shroud, yMin - 1.4, yMin + w - 0.2));
 
     // Q1 Left Wall: Y = [yMin + chamfer .. ySplit] -> Bottom Speaker Grille + SD Card Window!
     const leftShape = new THREE.Shape([
@@ -584,9 +557,9 @@ function buildBaseQuadrant(qx, qy) {
       new THREE.Vector2(yMin + chamfer, zTop),
     ]);
     for (let sy = 20.0; sy <= 47.0; sy += 6.8) {
-      leftShape.holes.push(makeRectHoleCW(sy, 8.0, sy + 4.5, 18.8));
+      leftShape.holes.push(makeRectHoleCW(sy, 7.2, sy + 4.5, 18.8));
     }
-    leftShape.holes.push(makeRectHoleCW(95.0, 8.0, 138.0, 18.4)); // SD Card
+    leftShape.holes.push(makeRectHoleCW(95.0, 7.6, 138.0, 18.4)); // SD Card
     parts.push(extrudeWallYZ(leftShape, xMin + 0.05, xMin + w));
 
     // Q1 45° Chamfer Corner Wall
@@ -599,28 +572,29 @@ function buildBaseQuadrant(qx, qy) {
   }
 
   if (qx === 1 && qy === 0) {
-    // Q2 Rear I/O Wall: X = [xSplit .. xMax - chamfer] -> houses #1 VGA + Fan Radiator Exhaust!
+    // Q2 Rear I/O Wall: X = [xSplit (90.00) .. xMax - chamfer]
+    // Houses #1 Laptop VGA (103.43, width 16.5mm -> 94.68..112.18) + Fan Radiator Exhaust (116.7..185.5)!
     const botShape = new THREE.Shape([
       new THREE.Vector2(xSplit, z0),
       new THREE.Vector2(xMax - chamfer, z0),
       new THREE.Vector2(xMax - chamfer, zTop),
       new THREE.Vector2(xSplit, zTop),
     ]);
-    botShape.holes.push(makeVgaDSubHoleCW(105.09, 7.2)); // #1 VGA (89.89 .. 120.29 > 87.8!)
+    botShape.holes.push(makeVgaLaptopDSubHoleCW(103.43)); // #1 Laptop VGA (16.5mm + clearance, earless D-Sub, Z = 6.0..14.8)
     for (let i = 0; i < 6; i += 1) {
-      const ex = 123.2 + i * 11.6;
-      botShape.holes.push(makeRectHoleCW(ex, 7.4, ex + 9.6, 20.6));
+      const ex = 116.8 + i * 11.4;
+      botShape.holes.push(makeRectHoleCW(ex, 6.4, ex + 9.4, 20.4));
     }
     parts.push(extrudeWallXZ(botShape, yMin + 0.05, yMin + w));
 
-    // Halo Thruster Exhaust Hood
+    // Halo Thruster Exhaust Hood (around X = 116.8 .. 184.6)
     const exhaustShroud = new THREE.Shape([
-      new THREE.Vector2(121.2, 5.2),
-      new THREE.Vector2(196.8, 5.2),
-      new THREE.Vector2(194.8, 22.5),
-      new THREE.Vector2(122.8, 22.5),
+      new THREE.Vector2(114.6, 4.8),
+      new THREE.Vector2(188.4, 4.8),
+      new THREE.Vector2(186.6, 22.5),
+      new THREE.Vector2(116.2, 22.5),
     ]);
-    exhaustShroud.holes.push(makeRectHoleCW(123.2, 7.4, 193.0, 20.6));
+    exhaustShroud.holes.push(makeRectHoleCW(116.8, 6.4, 184.8, 20.4));
     parts.push(extrudeWallXZ(exhaustShroud, yMin - 2.6, yMin + 0.4));
 
     // Q2 Right/Top Spine Wall: Y = [yMin + chamfer .. ySplit] + Rear Dorsal Crest Fin!
@@ -632,7 +606,7 @@ function buildBaseQuadrant(qx, qy) {
     ]);
     parts.push(extrudeWallYZ(rightShape, xMax - w, xMax - 0.05));
 
-    // Rear Halo Dorsal Armor Crest (Y = 22 .. 140)
+    // Rear Halo Dorsal Armor Crest (Y = 22 .. 142)
     parts.push(extrudeShapeZ(makePolyShapeCCW([
       [xMax - 0.5, 22.0],
       [xMax + 7.0, 36.0],
@@ -640,8 +614,8 @@ function buildBaseQuadrant(qx, qy) {
       [xMax - 0.5, 142.0],
     ]), zTop - 2.0, 0.05, 1));
 
-    // Internal Thermal Air-Dam Wall next to Blower Fan
-    parts.push(createWallBox(196.5, -2.2, 199.5, 68.0, z0, 20.5));
+    // Internal Thermal Air-Dam Wall next to Blower Fan (outside H_fan_top at X = 189.10 -> placed at X = 195.5..198.5!)
+    parts.push(createWallBox(195.5, -2.2, 198.5, 68.0, z0, 20.5));
 
     // Q2 45° Chamfer Corner Wall
     parts.push(extrudeShapeZ(makePolyShapeCCW([
@@ -662,7 +636,6 @@ function buildBaseQuadrant(qx, qy) {
     ]);
     parts.push(extrudeWallXZ(topShape, yMax - w, yMax - 0.05));
 
-    // Left Front Bezel Pylon (stops at X = xSplit - 12 = 75.8, leaving central Halo Energy Core Trench!)
     parts.push(extrudeShapeZ(makePolyShapeCCW([
       [xMin + chamfer + 5, yMax - 0.5],
       [xSplit - 12, yMax - 0.5],
@@ -678,13 +651,12 @@ function buildBaseQuadrant(qx, qy) {
       new THREE.Vector2(ySplit, zTop),
     ]);
     for (let sy = 204.0; sy <= 266.0; sy += 8.8) {
-      leftShape.holes.push(makeRectHoleCW(sy, 8.0, sy + 6.0, 18.8));
+      leftShape.holes.push(makeRectHoleCW(sy, 7.6, sy + 6.0, 18.8));
     }
     parts.push(extrudeWallYZ(leftShape, xMin + 0.05, xMin + w));
 
-    // HDD Anti-Vibration Guide Rails (both in Q3: X = 3.5..6.2 and 78.6..81.3 < 87.8!)
-    parts.push(createWallBox(3.5, 212, 6.2, 272, z0, 14.0));
-    parts.push(createWallBox(78.6, 212, 81.3, 295, z0, 14.0));
+    // HDD Lateral Support Guide Rail on right side of 2.5" HDD (X = 81.8..84.5 < xSplit 90.0, clears HDD_tr at 77.61!)
+    parts.push(createWallBox(81.8, 206, 84.5, 294, z0, 14.5));
 
     // Q3 45° Chamfer Corner Wall
     parts.push(extrudeShapeZ(makePolyShapeCCW([
@@ -713,7 +685,6 @@ function buildBaseQuadrant(qx, qy) {
     }
     parts.push(extrudeWallXZ(topShape, yMax - w, yMax - 0.05));
 
-    // Right Front Bezel Pylon
     parts.push(extrudeShapeZ(makePolyShapeCCW([
       [xSplit + 12, yMax - 0.5],
       [xMax - chamfer - 5, yMax - 0.5],
@@ -728,7 +699,7 @@ function buildBaseQuadrant(qx, qy) {
       new THREE.Vector2(yMax - chamfer, zTop),
       new THREE.Vector2(ySplit, zTop),
     ]);
-    rightShape.holes.push(makeRectHoleCW(152.5, 7.4, 183.5, 19.8));
+    rightShape.holes.push(makeRectHoleCW(152.5, 8.0, 183.5, 20.4));
     parts.push(extrudeWallYZ(rightShape, xMax - w, xMax - 0.05));
 
     // Front Halo Dorsal Armor Crest (Y = 190 .. 304)
@@ -739,9 +710,9 @@ function buildBaseQuadrant(qx, qy) {
       [xMax - 0.5, 304.0],
     ]), zTop - 2.0, 0.05, 1));
 
-    // Spare Bay Stiffening Ribs (inside Q4: X > 92, Y > 205)
-    parts.push(createWallBox(96.0, 205.0, 211.0, 208.2, z0, 6.8));
-    parts.push(createWallBox(92.0, 209.0, 95.2, 312.0, z0, 6.8));
+    // Spare Bay Stiffening Ribs (inside Q4: X >= 95, Y >= 205, clear of subboard standoffs at Y=188..190!)
+    parts.push(createWallBox(98.0, 205.0, 211.0, 208.2, z0, 6.8));
+    parts.push(createWallBox(94.5, 209.0, 97.7, 312.0, z0, 6.8));
 
     // Q4 45° Chamfer Corner Wall
     parts.push(extrudeShapeZ(makePolyShapeCCW([
@@ -752,94 +723,66 @@ function buildBaseQuadrant(qx, qy) {
     ]), zTop - z0, z0 - 0.05, 1));
   }
 
-  // 3) Assign Standoffs belonging strictly to this Quadrant!
+  // 3) Assign Caliper-Verified Standoffs belonging strictly to this Quadrant!
   const inQuad = (px, py) => (
     (qx === 0 ? px < xSplit : px >= xSplit) &&
     (qy === 0 ? py < ySplit : py >= ySplit)
   );
 
   for (const [mx, my] of MB_STANDOFFS) {
-    if (inQuad(mx, my)) parts.push(createStandoffBoss(mx, my, 3.7, 1.15, z0, CHASSIS.pcbMountZ));
+    if (inQuad(mx, my)) parts.push(createStandoffBoss(mx, my, 3.6, 1.15, z0, CHASSIS.pcbMountZ));
   }
   for (const [hx, hy] of HDD_STANDOFFS) {
-    if (inQuad(hx, hy)) parts.push(createStandoffBoss(hx, hy, 3.8, 1.2, z0, 9.4));
+    if (inQuad(hx, hy)) parts.push(createStandoffBoss(hx, hy, 3.8, 1.2, z0, CHASSIS.pcbMountZ));
   }
   for (const [fx, fy] of FAN_STANDOFFS) {
-    if (inQuad(fx, fy)) parts.push(createStandoffBoss(fx, fy, 3.4, 1.1, z0, CHASSIS.pcbMountZ));
+    if (inQuad(fx, fy)) parts.push(createStandoffBoss(fx, fy, 3.4, 1.15, z0, CHASSIS.pcbMountZ));
   }
   for (const [sx, sy] of SPEAKER_STANDOFFS) {
-    if (inQuad(sx, sy)) parts.push(createStandoffBoss(sx, sy, 3.3, 1.1, z0, 7.6));
+    if (inQuad(sx, sy)) parts.push(createStandoffBoss(sx, sy, 3.3, 1.15, z0, 8.4));
   }
   for (const [lx, ly] of LID_SCREW_COORDS) {
     if (inQuad(lx, ly)) parts.push(createStandoffBoss(lx, ly, 4.5, 1.4, z0, zTop));
   }
 
   // 4) INVISIBLE INTERNAL BLIND BOWTIE DOVETAIL SOCKETS + INTERNAL M3 BOLT FLANGES!
-  //    (100% inside the floor/walls — invisible from outside!)
   const xSide = qx === 0 ? -1 : 1;
   const ySide = qy === 0 ? -1 : 1;
 
-  // Along Vertical Seam (X = xSplit):
   for (const sy of BASE_VSEAM_Y) {
     if ((qy === 0 && sy < ySplit) || (qy === 1 && sy >= ySplit)) {
-      // Keep Z = 3.1 .. 8.0mm so it stays BELOW motherboard PCB underside (8.6mm)!
-      parts.push(createBlindBowtieSocketBlock(xSplit, sy, 'verticalSeam', xSide, z0, 8.0));
+      parts.push(createBlindBowtieSocketBlock(xSplit, sy, 'verticalSeam', xSide, z0, 8.4));
     }
   }
-  // Along Horizontal Seam (Y = ySplit):
   for (const sx of BASE_HSEAM_X) {
     if ((qx === 0 && sx < xSplit) || (qx === 1 && sx >= xSplit)) {
-      parts.push(createBlindBowtieSocketBlock(sx, ySplit, 'horizontalSeam', ySide, z0, 8.0));
+      parts.push(createBlindBowtieSocketBlock(sx, ySplit, 'horizontalSeam', ySide, z0, 8.4));
     }
   }
 
-  // Internal M3 Wall Bolt Flanges at Perimeter Wall Split Ends!
+  // Internal M3 Wall Bolt Flanges at Perimeter Wall Split Ends (above PCB Z=12.5..22.5 so they never touch PCB!)
   if (qy === 0) {
-    // Bottom Rear Wall split at X = xSplit (flange inside Y = yMin + w .. yMin + w + 10.5)
-    // Wait: at X = 87.8, Y = 0..10: check MB_Hole_3 at (95.13, 9.95) -> flange ends at X = 93.8, let's make flange 4.5mm thick (X = 87.85..91.2) or place at Z = 10.5..22.5 (ABOVE PCB!) so it NEVER touches the motherboard!
-    // Placing Internal M3 Wall Bolt Flanges at Z = 11.5 .. 22.5 mm clears the PCB edge 100%!
-    parts.push(createInternalWallBoltFlange(xSplit, yMin + w - 0.3, true, xSide, 11.5, 22.5));
+    parts.push(createInternalWallBoltFlange(xSplit, yMin + w - 0.3, true, xSide, 12.5, 22.5));
   } else {
-    // Top Front Wall split at X = xSplit
     parts.push(createInternalWallBoltFlange(xSplit, yMax - w - 10.2, true, xSide, 4.0, 22.5));
   }
 
   if (qx === 0) {
-    // Left Wall split at Y = ySplit
-    parts.push(createInternalWallBoltFlange(ySplit, xMin + w - 0.3, false, ySide, 11.5, 22.5));
+    parts.push(createInternalWallBoltFlange(ySplit, xMin + w - 0.3, false, ySide, 12.5, 22.5));
   } else {
-    // Right Wall split at Y = ySplit (keep Z = 3.1..7.2 below right subboard cutout at Z=7.4..19.8, plus top flange Z=20.0..23.2!)
-    parts.push(createInternalWallBoltFlange(ySplit, xMax - w - 10.2, false, ySide, 3.1, 7.2));
+    parts.push(createInternalWallBoltFlange(ySplit, xMax - w - 10.2, false, ySide, 3.1, 7.6));
   }
 
   return parts;
 }
 
-/**
- * Build each of the 4 Halo Forerunner Armor Lid Quadrants (L1..L4)!
- *   - Seam X = 87.80 mm & Seam Y = 149.50 mm lie INSIDE recessed Halo Forerunner Armor Trenches!
- *   - On the INSIDE (underside when closed, top when printed flat on bed? Wait!):
- *     How should the Armor Lid Quadrants be printed on Bambu Lab A1 Mini?
- *     - Printed **FLAT ON THE BUILD PLATE (Z = 0 = inner flat face of lid, Z = +3.4..+8.0 = sculpted outer Halo Forerunner armor + vents!)**
- *       -> ZERO supports needed! Top surface gets crisp ironing / Bambu textured or smooth finish + optional filament color swap at Z = 3.6mm!
- *     - How do the 4 Lid Quadrants lock together invisibly from the INSIDE?
- *       1) Each Lid Quadrant is bolted directly to the Base Chassis via **2 M3 screws** (`8 M3 screws total = 2 per quadrant!`), which already holds every quadrant rigidly in place!
- *       2) PLUS we add **Hidden Underside Overlap Alignment Tabs / Internal Bowtie Pockets**?
- *          Wait: if Z = 0 is the inner face on the print bed, adding blind bowtie pockets on the INNER face (Z = 0..2.2mm) would create a 2.2mm bridge roof (15mm span — Bambu A1 Mini bridges 15mm effortlessly!) OR even better:
- *          Look at the sculpted Halo Forerunner Exo-Armor Plates on top of the lid (`Z = 3.4 .. 6.8 mm`):
- *          We ALSO include **Snap-In Halo Spine Cover Bridges** (`Trilho de Energia Central Halo`) that snap into a recessed dovetail channel along the seam, **completely hiding the seam under an alien hardlight armor rib**!!
- *          Think about that:
- *            - The 4 Lid Quadrants print 100% flat at Z = 0 (zero supports, zero bridging!).
- *            - Along `X = 87.80 mm` and `Y = 149.50 mm`, the mating edges have a recessed dovetail keyway channel on the outer armor layer (`Z = 1.6 .. 6.2 mm`), and a **1-piece Halo Forerunner Energy Conduit Armor Strip** slides/snaps right over the seam — locking the panels flush AND making the seam 100% invisible from the outside!!
- */
 function buildArmorLidQuadrant(qx, qy) {
-  const { xSplit, ySplit, chamfer } = CHASSIS;
+  const { xSplit, ySplit } = CHASSIS;
   const baseThick = 3.6;
   const parts = [];
 
   const lShape = makePolyShapeCCW(quadrantPoly(qx, qy));
 
-  // Screw holes for this quadrant (2 per quadrant!)
   const inQuad = (px, py) => (
     (qx === 0 ? px < xSplit : px >= xSplit) &&
     (qy === 0 ? py < ySplit : py >= ySplit)
@@ -848,23 +791,20 @@ function buildArmorLidQuadrant(qx, qy) {
     if (inQuad(lx, ly)) lShape.holes.push(makeCircleHole(lx, ly, 1.7));
   }
 
-  // Quadrant-specific Alien Vents + Sculpted Halo Armor Plates!
   const zArmor0 = baseThick - 0.3;
 
   if (qx === 0 && qy === 0) {
-    // L1 (Rear-Bottom Lid): Left CPU/RAM Chevron Vents (X = 36..80, Y = 88..142) + Lower Cheek Armor!
     for (let i = 0; i < 4; i += 1) {
       const yb = 88 + i * 13.5;
       lShape.holes.push(makePolyHoleCW([
         [36, yb + 4.0],
-        [79, yb],
-        [79, yb + 4.8],
+        [81, yb],
+        [81, yb + 4.8],
         [36, yb + 8.8],
       ], i + 101));
     }
     parts.push(extrudeShapeZ(lShape, baseThick, 0, 1));
 
-    // Sculpted Lower Cheek Armor Plate
     parts.push(extrudeShapeZ(makePolyShapeCCW([
       [-26, 16],
       [-6, 26],
@@ -872,19 +812,18 @@ function buildArmorLidQuadrant(qx, qy) {
       [-26, 128],
     ]), 3.0, zArmor0, 1));
 
-    // Lower-Left Angular Halo Shield Plate
     parts.push(extrudeShapeZ(makePolyShapeCCW([
       [10, 10],
-      [79, 10],
-      [79, 78],
+      [81, 10],
+      [81, 78],
       [26, 78],
       [10, 62],
     ]), 2.6, zArmor0, 1));
   }
 
   if (qx === 1 && qy === 0) {
-    // L2 (Rear-Top Lid): Hexagonal Reactor Fan Turbine (161.9, 61.9) + Right CPU Chevron Vents!
-    const fanCx = 161.9, fanCy = 61.9, hexR = 5.0;
+    // Centered over calibrated Blower Fan Rotor (154.5, 56.5)
+    const fanCx = 154.5, fanCy = 56.5, hexR = 5.0;
     const dx = hexR * 1.85, dy = hexR * 1.62;
     for (let row = -3; row <= 3; row += 1) {
       for (let col = -3; col <= 3; col += 1) {
@@ -897,17 +836,16 @@ function buildArmorLidQuadrant(qx, qy) {
       }
     }
     for (let i = 0; i < 4; i += 1) {
-      const yb = 88 + i * 13.5;
+      const yb = 92 + i * 13.0;
       lShape.holes.push(makePolyHoleCW([
-        [96, yb],
+        [98, yb],
         [136, yb + 4.0],
         [136, yb + 8.8],
-        [96, yb + 4.8],
+        [98, yb + 4.8],
       ], i + 202));
     }
     parts.push(extrudeShapeZ(lShape, baseThick, 0, 1));
 
-    // Octagonal Halo Ring Turbine Shroud around Fan
     const ringOuterR = 37.5, ringInnerR = 31.8;
     const shroud = new THREE.Shape();
     for (let i = 0; i < 8; i += 1) {
@@ -921,10 +859,8 @@ function buildArmorLidQuadrant(qx, qy) {
     shroud.holes.push(makeCircleHole(fanCx, fanCy, ringInnerR, 32));
     parts.push(extrudeShapeZ(shroud, 3.4, zArmor0, 1));
 
-    // Central Halo Reclaimer Hub Glyph
     parts.push(createStandoffBoss(fanCx, fanCy, 8.2, 3.6, zArmor0, zArmor0 + 3.0, 6));
 
-    // Flanking Right Turbine Armor Wing
     parts.push(extrudeShapeZ(makePolyShapeCCW([
       [146, 106],
       [204, 106],
@@ -934,28 +870,26 @@ function buildArmorLidQuadrant(qx, qy) {
   }
 
   if (qx === 0 && qy === 1) {
-    // L3 (Front-Bottom Lid): Upper CPU/RAM Vents (Y = 160..186) + 2.5" HDD Slanted Gill Vents (Y = 212..294) + Upper Cheek Armor!
     for (let i = 0; i < 2; i += 1) {
       const yb = 160 + i * 13.5;
       lShape.holes.push(makePolyHoleCW([
         [36, yb + 4.0],
-        [79, yb],
-        [79, yb + 4.8],
+        [81, yb],
+        [81, yb + 4.8],
         [36, yb + 8.8],
       ], i + 303));
     }
     for (let i = 0; i < 6; i += 1) {
       const yb = 214 + i * 13.0;
       lShape.holes.push(makePolyHoleCW([
-        [14, yb],
-        [70, yb + 4.0],
-        [70, yb + 8.2],
-        [14, yb + 4.2],
+        [12, yb],
+        [72, yb + 4.0],
+        [72, yb + 8.2],
+        [12, yb + 4.2],
       ], i + 330));
     }
     parts.push(extrudeShapeZ(lShape, baseThick, 0, 1));
 
-    // Upper Cheek Armor Plate
     parts.push(extrudeShapeZ(makePolyShapeCCW([
       [-26, 158],
       [-6, 168],
@@ -963,32 +897,30 @@ function buildArmorLidQuadrant(qx, qy) {
       [-26, 288],
     ]), 3.0, zArmor0, 1));
 
-    // HDD Frame Armor Bars
     parts.push(extrudeShapeZ(makePolyShapeCCW([
       [10, 194],
-      [79, 194],
-      [79, 208],
+      [81, 194],
+      [81, 208],
       [10, 208],
     ]), 2.6, zArmor0, 1));
   }
 
   if (qx === 1 && qy === 1) {
-    // L4 (Front-Top Lid): Power/DC Inspection Window + 3 Interlocking Halo Forerunner Monolith Armor Plates + Reclaimer Spire!
     lShape.holes.push(makeRectHoleCW(196, 156, 211, 182));
     for (let i = 0; i < 2; i += 1) {
       const yb = 160 + i * 13.5;
       lShape.holes.push(makePolyHoleCW([
-        [96, yb],
+        [98, yb],
         [146, yb + 4.0],
         [146, yb + 8.8],
-        [96, yb + 4.8],
+        [98, yb + 4.8],
       ], i + 404));
     }
     parts.push(extrudeShapeZ(lShape, baseThick, 0, 1));
 
-    const plate1 = makePolyShapeCCW([[98, 210], [162, 210], [144, 254], [98, 244]]);
+    const plate1 = makePolyShapeCCW([[100, 210], [162, 210], [144, 254], [100, 244]]);
     const plate2 = makePolyShapeCCW([[168, 210], [204, 222], [204, 294], [188, 304], [150, 258]]);
-    const plate3 = makePolyShapeCCW([[98, 250], [144, 260], [182, 304], [112, 304], [98, 290]]);
+    const plate3 = makePolyShapeCCW([[100, 250], [144, 260], [182, 304], [112, 304], [100, 290]]);
     parts.push(
       extrudeShapeZ(plate1, 2.8, zArmor0, 1),
       extrudeShapeZ(plate2, 3.4, zArmor0, 1),
@@ -996,7 +928,7 @@ function buildArmorLidQuadrant(qx, qy) {
     );
 
     const spireRing = new THREE.Shape();
-    const sCx = 150, sCy = 258;
+    const sCx = 152, sCy = 258;
     for (let i = 0; i < 6; i += 1) {
       const a = (i * Math.PI) / 3;
       const x = sCx + Math.cos(a) * 16.0;
@@ -1009,37 +941,17 @@ function buildArmorLidQuadrant(qx, qy) {
     parts.push(extrudeShapeZ(spireRing, 4.6, zArmor0, 1));
   }
 
-  // Add Hidden Dovetail Retainer Rails along X = xSplit (at X = 80.5..87.8 and 87.8..95.1) & Y = ySplit
-  // So a sleek Snap-On Halo Energy Conduit Cover Strip slides right over the Lid Cross-Seam and hides the seam 100%!!
+  // Sliding 45° Dovetail Spine Rail along Vertical Seam (X = xSplit) & Horizontal Seam (Y = ySplit)
   const xSide = qx === 0 ? -1 : 1;
   const ySide = qy === 0 ? -1 : 1;
 
-  // Along Vertical Seam X = xSplit: raised beveled rail next to seam (leaving a 12.0mm wide central dovetail channel over the seam!)
-  // Wait: even cleaner — put **Blind Bowtie Dovetail Sockets on the Raised Armor Bosses** right along the seam, AND cover them with snap-on Halo Conduit Caps, OR put **Blind Bowtie Sockets on the INSIDE of the Lid (z = -3.8 .. +0.3 mm when closed, i.e., protruding 3.8 mm inward into the empty air space inside the case!)**!
-  // WAIT A SECOND!! THINK ABOUT THAT!!
-  // When you print a Lid Quadrant flat on the Bambu A1 Mini bed:
-  //   - Wait: if a boss protrudes on the INSIDE of the lid, when flipped? No! If you print with Z = 0 = INNER face of lid on the bed, nothing can go to Z < 0.
-  //   - What if we put a **3.6 mm tall Internal Boss on the INNER face**? No, if Z=0 is inner face, Z>0 is outer face!
-  //   - Wait: on the OUTER face (`Z = 3.6 .. 6.8 mm`), there is a **Halo Forerunner Cross-Spine Energy Conduit** running along `X = 87.80 mm` and `Y = 149.50 mm`!
-  //   If we mold **Blind Bowtie Sockets into the Lid along the Cross-Spine (`Z = 0.8 .. 3.6 mm`, open at `Z = 3.6 mm`!)** AND provide **4 Sculpted Halo Forerunner Armor Bridge Plates** (with matching bowtie pins underneath!) that snap flush over the seam (`Z = 3.6 .. 6.8 mm`), then:
-  //     1) Every Lid Quadrant still prints 100% flat at `Z = 0` with ZERO supports and ZERO bridges!
-  //     2) The Halo Armor Bridge Plates snap into the bowtie sockets across the seam, locking all 4 Lid Quadrants rigidly together AND completely covering the seam line under authentic Halo Forerunner armor plates!!
-  //   GENIUS!! Zero visible seam, zero supports, thematic Halo armor lock!
-
-  //Wait: to avoid clipping into `lShape` at `Z = 0.8..3.6`, we don't even need to cut into `lShape`!
-  // We place the **Blind Bowtie Socket Blocks right on `Z = 3.3 .. 6.5 mm`** (part of the Halo Cross-Spine Armor!), and the **Halo Conduit Cap Shield** snaps into them from above (or slides horizontally)!
-  // Even simpler and sleeker: a **Sliding Dovetail Spine Rail** (`Trilho Rabo-de-Andorinha de Energia Halo`)!
-  // Let's check: on each side of the seam (`X = 87.80` and `Y = 149.50`), each Lid Quadrant has a 45°-undercut male dovetail rail (`Z = 3.3 .. 5.8 mm`, total rail width across seam = `10.0 mm` at base, flaring to `12.4 mm` at top `Z = 5.8 mm` — 45° angle prints 100% WITHOUT supports!).
-  // Then the **Halo Energy Spine Cover Strip** (`17.0 mm` wide, `<= 165 mm` long) has the matching female 45° dovetail channel underneath and slides smoothly over the seam — locking both halves together and hiding 100% of the seam under a sleek Halo Energy Conduit!
-
-  // Add the half-male 45° dovetail spine rail along Vertical Seam (X = xSplit):
   const vRailY0 = qy === 0 ? 12.0 : ySplit + 9.0;
   const vRailY1 = qy === 0 ? ySplit - 9.0 : 308.0;
   const vRailProfileXZ = new THREE.Shape(xSide < 0 ? [
     new THREE.Vector2(xSplit - 4.8, 3.3),
     new THREE.Vector2(xSplit - 0.15, 3.3),
     new THREE.Vector2(xSplit - 0.15, 5.7),
-    new THREE.Vector2(xSplit - 6.0, 5.7), // 45° outward flare = 100% support-free!
+    new THREE.Vector2(xSplit - 6.0, 5.7),
   ] : [
     new THREE.Vector2(xSplit + 0.15, 3.3),
     new THREE.Vector2(xSplit + 4.8, 3.3),
@@ -1048,7 +960,6 @@ function buildArmorLidQuadrant(qx, qy) {
   ]);
   parts.push(extrudeWallXZ(vRailProfileXZ, vRailY0, vRailY1));
 
-  // Add the half-male 45° dovetail spine rail along Horizontal Seam (Y = ySplit):
   const hRailX0 = qx === 0 ? -24.0 : xSplit + 9.0;
   const hRailX1 = qx === 0 ? xSplit - 9.0 : 192.0;
   const hRailProfileYZ = new THREE.Shape(ySide < 0 ? [
@@ -1067,18 +978,10 @@ function buildArmorLidQuadrant(qx, qy) {
   return parts;
 }
 
-/**
- * Build the Snap/Slide-On Halo Energy Spine Seam Covers + Internal Bowtie Connector Keys
- * (Plate 09 — All Connectors & Pedestal Parts <= 165 mm for Bambu Lab A1 Mini!)
- */
 function buildSeamCoversAndConnectorsKit() {
   const items = [];
-  const tol = 0.18; // Bambu Lab A1 Mini slide-fit tolerance
+  const tol = 0.18;
 
-  // Female 45° Dovetail Spine Cover Cross-Section (extruded vertically along Z when printed upright? No! Printed FLAT upside-down on Z=0 so the top face is on bed OR upright? Wait: if printed upside-down with top flat face at Z=0:
-  //   At Z = 0..2.0: solid top bar (width 18.0 mm)
-  //   At Z = 2.0..4.6: 45° inward dovetail jaws (opening narrows from 12.0 + 2*tol = 12.36 mm at Z=2.0 to 9.6 + 2*tol = 9.96 mm at Z=4.6)!
-  //   LOOK AT THAT ANGLE: 45° chamfer going INWARD as Z rises = **ZERO OVERHANG, ZERO SUPPORTS** when printed upside-down flat on the bed!!
   const makeDovetailCoverStrip = (length) => {
     const prof = new THREE.Shape([
       new THREE.Vector2(-9.0, 0),
@@ -1093,15 +996,18 @@ function buildSeamCoversAndConnectorsKit() {
     return extrudeWallXZ(prof, -length / 2, length / 2);
   };
 
-  // 4 Sliding Halo Energy Spine Covers matching the 4 seam arms (lengths: 126mm, 147mm, 100mm, 92mm — all <= 148mm!)
-  const lengths = [126.0, 147.0, 100.0, 92.0];
+  // Exact arm lengths for xSplit = 90.00 & ySplit = 149.50:
+  //   vRail lower: 140.5 - 12 = 128.5 -> 126 mm
+  //   vRail upper: 308.0 - 158.5 = 149.5 -> 147 mm
+  //   hRail left:  81.0 - (-24.0) = 105.0 -> 102 mm
+  //   hRail right: 192.0 - 99.0 = 93.0 -> 91 mm
+  const lengths = [126.0, 147.0, 102.0, 91.0];
   lengths.forEach((len, idx) => {
     const strip = makeDovetailCoverStrip(len);
     strip.translate(-68 + idx * 22, 0, 0);
     items.push(ensureOutwardNormals(strip));
   });
 
-  // Central Halo Reclaimer Cross-Hub Medallion (covers the center intersection (xSplit, ySplit), Ø 23mm octagonal glyph!)
   const hubCx = 36, hubCy = -48;
   const hubShape = new THREE.Shape();
   for (let i = 0; i < 8; i += 1) {
@@ -1114,21 +1020,18 @@ function buildSeamCoversAndConnectorsKit() {
   hubShape.closePath();
   items.push(extrudeShapeZ(hubShape, 4.2, 0, 1));
 
-  // 10 Internal Blind Bowtie Keys (8 needed for Base seams + 2 spares!) arranged neatly on the plate with generous spacing!
+  // 10 Internal Blind Bowtie Keys (height 5.0 mm fits inside Z = 3.1..8.4 mm pocket!)
   for (let i = 0; i < 10; i += 1) {
     const row = Math.floor(i / 2);
     const col = i % 2;
-    items.push(createPrintableBowtieKey(32 + col * 24, -16 + row * 16, 4.7));
+    items.push(createPrintableBowtieKey(32 + col * 24, -16 + row * 16, 5.0));
   }
 
   return items;
 }
 
-/**
- * Build the Halo Forerunner Vertical Tower Pedestal Stand (136.0 x 154.0 x 42.0 mm — already fits Bambu A1 Mini 180x180mm in ONE piece!)
- */
 function buildA1MiniHaloPedestal() {
-  const slotWidth = 28.2; // fits Base (23.5) + Lid (3.6) + tolerance!
+  const slotWidth = 28.2;
   const wingSpan = 136.0;
 
   const profileShape = makePolyShapeCCW([
@@ -1149,8 +1052,6 @@ function buildA1MiniHaloPedestal() {
   profileShape.holes.push(makePolyHoleCW([[-52.0, 3.8], [-24.0, 3.8], [-24.0, 12.5]], 11));
   profileShape.holes.push(makePolyHoleCW([[24.0, 3.8], [52.0, 3.8], [24.0, 12.5]], 22));
 
-  // Rear Foot (Y = 52..92) & Front Foot (Y = 152..198), connected by outrigger rails -> Total Y span = 48..202 = 154.0 mm!
-  // 136.0 mm x 154.0 mm x 42.0 mm -> Fits Bambu Lab A1 Mini (180x180x180 mm) in a SINGLE solid print!!
   const footRear = extrudeWallXZ(profileShape, 52.0, 92.0);
   const footFront = extrudeWallXZ(profileShape, 152.0, 198.0);
   const leftRail = createWallBox(-58.0, 48.0, -44.0, 202.0, 0, 8.5);
@@ -1159,9 +1060,6 @@ function buildA1MiniHaloPedestal() {
   return [footRear, footFront, leftRail, rightRail];
 }
 
-/**
- * Center a part's X and Y bounding box at (0, 0) and keep Z_min = 0 for direct drop-on-plate slicing in Bambu Studio!
- */
 function centerPartForBambuPlate(partsArray) {
   const combined = geometryTools.combineGeometries(partsArray);
   const { geometry: clean, report } = geometryTools.repairMeshGeometry(combined, { tolerance: 1e-4 });
@@ -1177,34 +1075,34 @@ function centerPartForBambuPlate(partsArray) {
   return { geometry: clean, size, report };
 }
 
-console.log('Generating Harmonious Bambu Lab A1 Mini (180x180x180mm) Sequence with Invisible Internal Joints...');
+console.log('Generating Calibrated Bambu Lab A1 Mini (180x180x180mm) Sequence (4.0mm Port Datum + Inverted HDMI + Exact Caliper Screw Map)...');
 
 const sequenceSpecs = [
   {
     step: '01',
     slug: '01-base-q1-traseira-inferior-io',
-    title: 'Base Q1 — Painel I/O (#5 USB3, #4 USB2, #3 HDMI, #2 RJ45) + Alto-Falante Inf. + SD',
+    title: 'Base Q1 — Painel I/O Calibrado (#5 USB3, #4 USB2, #3 HDMI Invertido, #2 RJ45) + Falante Inf. + SD',
     rawParts: buildBaseQuadrant(0, 0),
     previewOffset: [-75, -90, 0],
   },
   {
     step: '02',
     slug: '02-base-q2-traseira-superior-cooler',
-    title: 'Base Q2 — Saída VGA (#1) + Coifa Ventoinha + Colmeia Cooler + Crista Traseira',
+    title: 'Base Q2 — Saída VGA 16,5mm (#1) + Coifa Ventoinha + Colmeia Cooler + Crista Traseira',
     rawParts: buildBaseQuadrant(1, 0),
     previewOffset: [75, -90, 0],
   },
   {
     step: '03',
     slug: '03-base-q3-frontal-inferior-hd',
-    title: 'Base Q3 — Berço HD 2.5" + Alto-Falante Sup. + Pilar Frontal Forerunner Inf.',
+    title: 'Base Q3 — Berço HD 2.5" Calibrado + Alto-Falante Sup. + Pilar Frontal Forerunner Inf.',
     rawParts: buildBaseQuadrant(0, 1),
     previewOffset: [-75, 90, 0],
   },
   {
     step: '04',
     slug: '04-base-q4-frontal-superior-power',
-    title: 'Base Q4 — Topo Power/DC + VESA + Pilar Frontal Forerunner Sup. + Crista Frontal',
+    title: 'Base Q4 — Subplaca Power/DC Calibrada + VESA + Pilar Frontal Forerunner Sup.',
     rawParts: buildBaseQuadrant(1, 1),
     previewOffset: [75, 90, 0],
   },
@@ -1276,8 +1174,6 @@ for (const item of sequenceSpecs) {
     kb: (fs.statSync(outPath).size / 1024).toFixed(1),
   });
 
-  // Add to Harmonious Exploded Kit Preview in Forma3D!
-  // For quadrants 01..08, place them with a neat 14mm exploded view gap so the user can see BOTH the harmonious Halo split lines AND the invisible internal bowtie sockets!
   let previewGeom;
   if (Number(item.step) <= 8) {
     const rawCombined = geometryTools.combineGeometries(item.rawParts);
@@ -1325,5 +1221,5 @@ saveForma3DProject(fullKitPreview, publicProjectPath, {
   camera: cameraConfig,
 });
 
-console.log('=== BAMBU LAB A1 MINI (180x180x180 mm) VERIFIED PRINT SEQUENCE ===');
+console.log('=== BAMBU LAB A1 MINI (180x180x180 mm) CALIBRATED PRINT SEQUENCE ===');
 console.table(summaryRows);

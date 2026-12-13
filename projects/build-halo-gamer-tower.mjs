@@ -191,102 +191,103 @@ function createWallBox(xMin, yMin, xMax, yMax, zMin, zMax) {
 /**
  * Shaped Port Profiles (#1..#5) — Preserved 1:1 from Calibrated Motherboard Measurements!
  */
-function makeUsbHoleCW(cx, zBase = 8.4) {
-  return makeRectHoleCW(cx - 7.6, zBase, cx + 7.6, zBase + 8.2);
+function makeUsbHoleCW(cx) {
+  const hw = 7.10; // 13.40 mm + 0.80 mm clearance
+  return makeRectHoleCW(cx - hw, PORT_ZERO_Z - 0.4, cx + hw, PORT_ZERO_Z + 7.0);
 }
 
-function makeHdmiHoleCW(cx, zBase = 8.6) {
-  const hw = 8.2, h = 6.8, bev = 2.2;
+function makeHdmiInvertedHoleCW(cx) {
+  const hw = 8.05; // 15.30 mm + 0.80 mm clearance (INVERTED: flat base on bottom, beveled shoulders on top!)
+  const zBot = PORT_ZERO_Z - 0.4;
+  const zTop = PORT_ZERO_Z + 6.2;
+  const bev = 2.2;
   return makePolyHoleCW([
-    [cx - hw + bev, zBase],
-    [cx + hw - bev, zBase],
-    [cx + hw, zBase + bev],
-    [cx + hw, zBase + h],
-    [cx - hw, zBase + h],
-    [cx - hw, zBase + bev],
+    [cx - hw, zBot],
+    [cx + hw, zBot],
+    [cx + hw, zTop - bev],
+    [cx + hw - bev, zTop],
+    [cx - hw + bev, zTop],
+    [cx - hw, zTop - bev],
   ], cx);
 }
 
-function makeRj45KeyedHoleCW(cx, zBase = 5.4) {
+function makeRj45KeyedHoleCW(cx) {
+  const hw = 8.45; // 16.50 mm + 0.40 mm clearance
+  const latchHw = 5.4;
+  const zBot = PORT_ZERO_Z - 0.4;
+  const zBodyTop = PORT_ZERO_Z + 11.8;
+  const zLatchTop = PORT_ZERO_Z + 13.8;
   return makePolyHoleCW([
-    [cx - 5.2, zBase],
-    [cx + 5.2, zBase],
-    [cx + 5.2, 7.4],
-    [cx + 8.2, 7.4],
-    [cx + 8.2, 18.8],
-    [cx + 5.5, 18.8],
-    [cx + 5.5, 20.3],
-    [cx - 5.5, 20.3],
-    [cx - 5.5, 18.8],
-    [cx - 8.2, 18.8],
-    [cx - 8.2, 7.4],
-    [cx - 5.2, 7.4],
+    [cx - hw, zBot],
+    [cx + hw, zBot],
+    [cx + hw, zBodyTop],
+    [cx + latchHw, zBodyTop],
+    [cx + latchHw, zLatchTop],
+    [cx - latchHw, zLatchTop],
+    [cx - latchHw, zBodyTop],
+    [cx - hw, zBodyTop],
   ], cx * 2.3);
 }
 
-function makeVgaDSubHoleCW(cx, zBase = 7.2) {
+function makeVgaLaptopDSubHoleCW(cx) {
+  const hwTop = 8.75; // 16.50 mm + 1.00 mm clearance (earless laptop DE-15 D-Sub!)
+  const hwBot = 7.55;
+  const zBot = PORT_ZERO_Z + 0.4;
+  const zTop = PORT_ZERO_Z + 9.2;
   return makePolyHoleCW([
-    [cx - 9.2, zBase],
-    [cx + 9.2, zBase],
-    [cx + 10.2, 8.8],
-    [cx + 15.6, 8.8],
-    [cx + 15.6, 16.2],
-    [cx + 10.4, 16.2],
-    [cx + 10.0, 18.0],
-    [cx - 10.0, 18.0],
-    [cx - 10.4, 16.2],
-    [cx - 15.6, 16.2],
-    [cx - 15.6, 8.8],
-    [cx - 10.2, 8.8],
+    [cx - hwBot, zBot],
+    [cx + hwBot, zBot],
+    [cx + hwTop, zTop],
+    [cx - hwTop, zTop],
   ], cx * 1.7);
 }
 
 // ============================================================================
-// EXACT CALIBRATED COORDINATES FROM ANNOTATED PHOTOGRAPH (in mm)
+// EXACT CALIPER-TRILATERATED COORDINATES FROM USER'S MAP (IMG_1955 + IMG_1953 + IMG_1954)
 // ============================================================================
 const CHASSIS = {
   xMin: -41.0,
-  xMax: 219.0,   // Width  = 260.0 mm (becomes Tower Depth front-to-back!)
+  xMax: 219.0,   // Width  = 260.0 mm
   yMin: -6.5,
-  yMax: 322.0,   // Length = 328.5 mm (NO carry handle! Becomes sleek Tower Height!)
+  yMax: 320.0,   // Length = 326.5 mm (NO carry handle!)
   wall: 4.0,
   floorZ: 3.4,
-  pcbMountZ: 8.6,
+  pcbMountZ: 9.60, // +4.0 mm above port zero-plane (5.60 mm)!
   baseTopZ: 23.5,
   chamferX: 14.0,
   chamferY: 14.0,
 };
 
+const PORT_ZERO_Z = CHASSIS.pcbMountZ - 4.0; // 5.60 mm!
+
 const MB_STANDOFFS = [
-  [2.95, 6.27],
-  [68.58, 12.90],
-  [95.13, 9.95],
-  [2.21, 79.99],
-  [71.53, 71.14],
-  [2.95, 161.44],
-  [83.33, 189.09],
-  [137.91, 193.51],
-  [189.90, 194.99],
+  [3.10, 3.98],
+  [67.11, 11.96],
+  [94.68, 8.39],
+  [32.91, 40.97],
+  [70.58, 65.34],
+  [4.01, 77.13],
+  [82.97, 182.79],
+  [5.32, 191.17],
+  [138.39, 188.36],
+  [190.46, 190.12],
 ];
 
 const HDD_STANDOFFS = [
-  [1.47, 195.72],
-  [73.38, 194.62],
-  [1.11, 281.98],
-  [73.75, 313.31],
+  [-28.46, 216.13],
+  [5.35, 276.36],
+  [77.61, 304.32],
 ];
 
 const FAN_STANDOFFS = [
-  [152.65, 96.94],
-  [188.79, 76.30],
-  [123.89, 71.14],
+  [116.30, 36.80],
+  [145.59, 90.87],
+  [189.10, 29.12],
 ];
 
 const SPEAKER_STANDOFFS = [
-  [-19.54, 33.91],
-  [29.50, 40.91],
-  [-23.97, 196.09],
-  [-9.22, 254.70],
+  [-17.81, 32.11],
+  [-10.97, 271.44],
 ];
 
 const LID_SCREW_COORDS = [
@@ -294,7 +295,7 @@ const LID_SCREW_COORDS = [
   [CHASSIS.xMax - 15.5, CHASSIS.yMin + 15.5],
   [CHASSIS.xMin + 7.5, 108.0],
   [CHASSIS.xMax - 7.5, 108.0],
-  [CHASSIS.xMin + 7.5, 215.0],
+  [CHASSIS.xMin + 7.5, 200.0],
   [CHASSIS.xMax - 7.5, 215.0],
   [CHASSIS.xMin + 15.5, CHASSIS.yMax - 15.5],
   [CHASSIS.xMax - 15.5, CHASSIS.yMax - 15.5],
@@ -315,17 +316,21 @@ function buildForerunnerFloorPlate() {
     false,
   );
 
-  // Hexagonal Alien Honeycomb Intake Matrix on the rear/floor behind Blower Fan (161.9, 61.9)
-  const fanCx = 161.9;
-  const fanCy = 61.9;
-  const hexR = 4.6;
+  // Hexagonal Alien Honeycomb Intake Matrix on the rear/floor behind Blower Fan (154.5, 56.5)
+  const fanCx = 154.5;
+  const fanCy = 56.5;
+  const hexR = 4.5;
   const dx = hexR * 1.85;
   const dy = hexR * 1.62;
   for (let row = -3; row <= 3; row += 1) {
     for (let col = -3; col <= 3; col += 1) {
       const hx = fanCx + col * dx + (Math.abs(row) % 2 === 1 ? dx * 0.5 : 0);
       const hy = fanCy + row * dy;
-      if (Math.hypot(hx - fanCx, hy - fanCy) <= 27.5) {
+      if (
+        Math.hypot(hx - fanCx, hy - fanCy) <= 25.5 &&
+        Math.hypot(hx - 145.59, hy - 90.87) >= 9.0 &&
+        Math.hypot(hx - 189.10, hy - 29.12) >= 9.0
+      ) {
         floorShape.holes.push(makeHexHoleCW(hx, hy, hexR * 0.78, row * 11 + col));
       }
     }
@@ -376,35 +381,35 @@ function buildForerunnerPerimeterWalls() {
     new THREE.Vector2(bx1, zTop),
     new THREE.Vector2(bx0, zTop),
   ]);
-  botWallShape.holes.push(makeUsbHoleCW(20.65, 8.4));         // #5 USB 3.0
-  botWallShape.holes.push(makeUsbHoleCW(38.35, 8.4));         // #4 USB 2.0
-  botWallShape.holes.push(makeHdmiHoleCW(57.89, 8.6));        // #3 HDMI
-  botWallShape.holes.push(makeRj45KeyedHoleCW(76.70, 5.4));   // #2 Keyed RJ45
-  botWallShape.holes.push(makeVgaDSubHoleCW(105.09, 7.2));    // #1 VGA DE-15
+  botWallShape.holes.push(makeUsbHoleCW(19.96));              // #5 USB 3.0 (13.4mm + clearance)
+  botWallShape.holes.push(makeUsbHoleCW(37.73));              // #4 USB 2.0 (13.4mm + clearance)
+  botWallShape.holes.push(makeHdmiInvertedHoleCW(57.03));     // #3 HDMI INVERTED (15.3mm + clearance)
+  botWallShape.holes.push(makeRj45KeyedHoleCW(77.76));        // #2 Keyed RJ45 (16.5mm + clearance)
+  botWallShape.holes.push(makeVgaLaptopDSubHoleCW(103.43));   // #1 Laptop VGA (16.5mm + clearance)
   for (let i = 0; i < 6; i += 1) {
-    const ex = 123.2 + i * 11.6;
-    botWallShape.holes.push(makeRectHoleCW(ex, 7.4, ex + 9.6, 20.6)); // Fan Radiator Exhaust
+    const ex = 116.8 + i * 11.4;
+    botWallShape.holes.push(makeRectHoleCW(ex, 6.4, ex + 9.4, 20.4)); // Fan Radiator Exhaust
   }
   const bottomWall = extrudeWallXZ(botWallShape, CHASSIS.yMin + 0.05, CHASSIS.yMin + w);
 
   // Molded RJ45 Keyed Socket Bezel (#2)
   const rj45ShroudShape = new THREE.Shape([
-    new THREE.Vector2(66.8, 4.2),
-    new THREE.Vector2(86.6, 4.2),
-    new THREE.Vector2(86.6, 21.8),
-    new THREE.Vector2(66.8, 21.8),
+    new THREE.Vector2(67.6, 3.8),
+    new THREE.Vector2(88.0, 3.8),
+    new THREE.Vector2(88.0, 21.2),
+    new THREE.Vector2(67.6, 21.2),
   ]);
-  rj45ShroudShape.holes.push(makeRj45KeyedHoleCW(76.70, 5.4));
-  const rj45KeyedShroud = extrudeWallXZ(rj45ShroudShape, CHASSIS.yMin - 1.4, CHASSIS.yMin + w + 1.4);
+  rj45ShroudShape.holes.push(makeRj45KeyedHoleCW(77.76));
+  const rj45KeyedShroud = extrudeWallXZ(rj45ShroudShape, CHASSIS.yMin - 1.4, CHASSIS.yMin + w - 0.2);
 
-  // Aggressive Angular Halo Exhaust Thruster Shroud around Fan Radiator (X = 120.5 .. 195.8)
+  // Aggressive Angular Halo Exhaust Thruster Shroud around Fan Radiator (X = 114.6 .. 188.4)
   const exhaustShroudShape = new THREE.Shape([
-    new THREE.Vector2(119.5, 5.2),
-    new THREE.Vector2(196.8, 5.2),
-    new THREE.Vector2(194.8, 22.5),
-    new THREE.Vector2(121.5, 22.5),
+    new THREE.Vector2(114.6, 4.8),
+    new THREE.Vector2(188.4, 4.8),
+    new THREE.Vector2(186.6, 22.5),
+    new THREE.Vector2(116.2, 22.5),
   ]);
-  exhaustShroudShape.holes.push(makeRectHoleCW(123.2, 7.4, 193.0, 20.6));
+  exhaustShroudShape.holes.push(makeRectHoleCW(116.8, 6.4, 184.8, 20.4));
   const exhaustDuctHood = extrudeWallXZ(exhaustShroudShape, CHASSIS.yMin - 2.6, CHASSIS.yMin + 0.4);
 
   // B) FRONT GAMER FACADE WALL (Y = [318.0 .. 321.95], NO HANDLE! Becomes the FRONT FACE of the Desktop Tower!)
@@ -551,29 +556,28 @@ function buildInternalMounts() {
   const zFloor = CHASSIS.floorZ - 0.3;
 
   for (const [mx, my] of MB_STANDOFFS) {
-    mounts.push(createStandoffBoss(mx, my, 3.7, 1.15, zFloor, CHASSIS.pcbMountZ));
+    mounts.push(createStandoffBoss(mx, my, 3.6, 1.15, zFloor, CHASSIS.pcbMountZ));
   }
   for (const [hx, hy] of HDD_STANDOFFS) {
-    mounts.push(createStandoffBoss(hx, hy, 3.8, 1.2, zFloor, 9.4));
+    mounts.push(createStandoffBoss(hx, hy, 3.8, 1.2, zFloor, CHASSIS.pcbMountZ));
   }
-  mounts.push(createWallBox(3.5, 212, 6.2, 272, zFloor, 14.0));
-  mounts.push(createWallBox(78.6, 212, 81.3, 295, zFloor, 14.0));
+  mounts.push(createWallBox(81.8, 206, 84.5, 294, zFloor, 14.5));
 
   for (const [fx, fy] of FAN_STANDOFFS) {
-    mounts.push(createStandoffBoss(fx, fy, 3.4, 1.1, zFloor, CHASSIS.pcbMountZ));
+    mounts.push(createStandoffBoss(fx, fy, 3.4, 1.15, zFloor, CHASSIS.pcbMountZ));
   }
   // Thermal Air-Dam Wall next to Blower Fan
-  mounts.push(createWallBox(196.5, -2.2, 199.5, 68.0, zFloor, 20.5));
+  mounts.push(createWallBox(195.5, -2.2, 198.5, 68.0, zFloor, 20.5));
 
   for (const [sx, sy] of SPEAKER_STANDOFFS) {
-    mounts.push(createStandoffBoss(sx, sy, 3.3, 1.1, zFloor, 7.6));
+    mounts.push(createStandoffBoss(sx, sy, 3.3, 1.15, zFloor, 8.4));
   }
   for (const [lx, ly] of LID_SCREW_COORDS) {
     mounts.push(createStandoffBoss(lx, ly, 4.5, 1.4, zFloor, CHASSIS.baseTopZ));
   }
 
-  mounts.push(createWallBox(92.0, 205.0, 211.0, 208.2, zFloor, 6.8));
-  mounts.push(createWallBox(88.0, 209.0, 91.2, 314.0, zFloor, 6.8));
+  mounts.push(createWallBox(98.0, 205.0, 211.0, 208.2, zFloor, 6.8));
+  mounts.push(createWallBox(94.5, 209.0, 97.7, 312.0, zFloor, 6.8));
 
   return mounts;
 }
@@ -603,9 +607,9 @@ function buildForerunnerArmorLid(zOffset = 0) {
     lidShape.holes.push(makeCircleHole(lx, ly, 1.7));
   }
 
-  // A) Hexagonal Alien Honeycomb Reactor Intake over Blower Fan (161.9, 61.9)
-  const fanCx = 161.9;
-  const fanCy = 61.9;
+  // A) Hexagonal Alien Honeycomb Reactor Intake over Blower Fan (154.5, 56.5)
+  const fanCx = 154.5;
+  const fanCy = 56.5;
   const hexR = 5.0;
   const dx = hexR * 1.85;
   const dy = hexR * 1.62;
