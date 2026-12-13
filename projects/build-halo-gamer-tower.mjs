@@ -212,20 +212,26 @@ function makeHdmiInvertedHoleCW(cx) {
 }
 
 function makeRj45KeyedHoleCW(cx) {
-  const hw = 8.45; // 16.50 mm + 0.40 mm clearance
-  const latchHw = 5.4;
-  const zBot = PORT_ZERO_Z - 0.4;
-  const zBodyTop = PORT_ZERO_Z + 11.8;
-  const zLatchTop = PORT_ZERO_Z + 13.8;
+  const hwBase = 8.45;    // 16.90 mm lower socket body clearance (16.50 mm + 0.40 mm)
+  const hwPlug = 6.10;    // 12.20 mm upper RJ45 plug guide chamber (standard RJ45 plug = 11.68 mm)
+  const latchHw = 3.40;   // 6.80 mm top latch tab slot
+  const zBot = PORT_ZERO_Z - 0.4;       // 5.20 mm
+  const zPcbTop = PORT_ZERO_Z + 5.8;    // 11.40 mm
+  const zBodyTop = PORT_ZERO_Z + 11.4;  // 17.00 mm
+  const zLatchTop = PORT_ZERO_Z + 13.6; // 19.20 mm
   return makePolyHoleCW([
-    [cx - hw, zBot],
-    [cx + hw, zBot],
-    [cx + hw, zBodyTop],
+    [cx - hwBase, zBot],
+    [cx + hwBase, zBot],
+    [cx + hwBase, zPcbTop],
+    [cx + hwPlug, zPcbTop],
+    [cx + hwPlug, zBodyTop],
     [cx + latchHw, zBodyTop],
     [cx + latchHw, zLatchTop],
     [cx - latchHw, zLatchTop],
     [cx - latchHw, zBodyTop],
-    [cx - hw, zBodyTop],
+    [cx - hwPlug, zBodyTop],
+    [cx - hwPlug, zPcbTop],
+    [cx - hwBase, zPcbTop],
   ], cx * 2.3);
 }
 
@@ -248,8 +254,8 @@ function makeVgaLaptopDSubHoleCW(cx) {
 const CHASSIS = {
   xMin: -41.0,
   xMax: 219.0,   // Width  = 260.0 mm
-  yMin: -6.5,
-  yMax: 320.0,   // Length = 326.5 mm (NO carry handle!)
+  yMin: -4.8,    // Shifted +1.7 mm closer to PCB so USB/HDMI/VGA protrude nicely into the 4.0 mm wall cutouts!
+  yMax: 320.0,   // Length = 324.8 mm (NO carry handle!)
   wall: 4.0,
   floorZ: 3.4,
   pcbMountZ: 9.60, // +4.0 mm above port zero-plane (5.60 mm)!
@@ -567,7 +573,7 @@ function buildInternalMounts() {
     mounts.push(createStandoffBoss(fx, fy, 3.4, 1.15, zFloor, CHASSIS.pcbMountZ));
   }
   // Thermal Air-Dam Wall next to Blower Fan
-  mounts.push(createWallBox(195.5, -2.2, 198.5, 68.0, zFloor, 20.5));
+  mounts.push(createWallBox(195.5, CHASSIS.yMin + CHASSIS.wall - 0.3, 198.5, 68.0, zFloor, 20.5));
 
   for (const [sx, sy] of SPEAKER_STANDOFFS) {
     mounts.push(createStandoffBoss(sx, sy, 3.3, 1.15, zFloor, 8.4));

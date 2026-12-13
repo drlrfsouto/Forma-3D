@@ -280,11 +280,22 @@ function createInternalWallBoltFlange(seamCoord, wallCoord, isVerticalSeam, side
 //      * Rear Quadrants Y:  `[ -9.1 .. +149.5]` = **`158.6 mm`** (`<= 180 mm`!)
 //      * Front Quadrants Y: `[+149.5 .. +325.5]`= **`176.0 mm`** (`<= 180 mm`!)
 
+// ============================================================================
+// CALIBRATED HARDWARE GEOMETRY FROM USER'S EXACT CALIPER MAP (IMG_1955 + IMG_1953 + IMG_1954)
+// ============================================================================
+// 1. VERTICAL DATUM (`4.0 mm` mid-mount / drop-belly offset!):
+//    - Floor top: `Z = 3.40 mm`
+//    - Standoff top (`pcbMountZ`): `Z = 9.60 mm` (`6.20 mm` tall bosses above the floor)
+//    - Port zero-plane (`Z_pcb_bottom - 4.00 mm`): `Z = 5.60 mm` (ports sit inside `Z = 5.20 .. 14.80 mm`)
+//    - Rear I/O Wall inner face (`yMin + wall`): `Y = -0.80 mm` (`yMin = -4.80 mm`, `wall = 4.00 mm`),
+//      so with `H_mb_botL` at `Y = 3.98 mm` (4.78 mm from inner wall face), the USB/HDMI/VGA shells protrude ~2.0–3.2 mm INTO the cutouts for effortless cable insertion!
+//    - Internal M3 Rear Wall Flange placed on the exterior/upper corner (`Z = 14.2 .. 22.8 mm`, `Y = -0.8 .. +5.2 mm`), 100% clear of the PCB (`Y_pcb_edge = +0.5 mm` at `X = 90.0 mm`, `Z_pcb = 9.6..11.2 mm`) and clear of the RJ45 cutout!
+
 const CHASSIS = {
   xMin: -41.0,
   xMax: 219.0,
   xSplit: 90.00,
-  yMin: -6.5,
+  yMin: -4.8,      // Shifted +1.7 mm closer to PCB so USB/HDMI/VGA protrude nicely into the 4.0 mm wall cutouts!
   yMax: 320.0,
   ySplit: 149.50,
   wall: 4.0,
@@ -329,25 +340,32 @@ function makeHdmiInvertedHoleCW(cx) {
 }
 
 /**
- * #2 Keyed RJ45 Cutout:
- * Physical body width = 16.5 mm -> Cutout body = 16.9 mm wide (`hw = 8.45 mm`),
- * Bottom contact pins start right at `PORT_ZERO_Z - 0.4 = 5.20 mm`, rising to full plug height (`17.2 mm`) + top latch clip tab (`19.2 mm`)!
+ * #2 Keyed RJ45 Cutout & Molded Latch Tunnel:
+ * Physical Lenovo drop-jaw half-socket outer width = 16.5 mm -> Lower half (`Z = 5.20 .. 11.40 mm`) = 16.90 mm wide (`hw = 8.45 mm`),
+ * Upper plug guide chamber (`Z = 11.40 .. 17.00 mm`) = **12.20 mm wide (`hw = 6.10 mm`)** to guide a standard 11.68 mm RJ45 8P8C plug,
+ * Top latch clip catch (`Z = 17.00 .. 19.20 mm`) = **6.80 mm wide (`latchHw = 3.40 mm`)** so the RJ45 clip clicks & locks against the plastic roof!
  */
 function makeRj45KeyedHoleCW(cx) {
-  const hw = 8.45;      // 16.90 mm body width (16.5 mm + 0.4 mm clearance)
-  const latchHw = 5.4;  // top latch tab slot
-  const zBot = PORT_ZERO_Z - 0.4; // 5.20 mm
-  const zBodyTop = PORT_ZERO_Z + 11.8; // 17.40 mm
-  const zLatchTop = PORT_ZERO_Z + 13.8; // 19.40 mm
+  const hwBase = 8.45;    // 16.90 mm lower socket body clearance (16.50 mm + 0.40 mm)
+  const hwPlug = 6.10;    // 12.20 mm upper RJ45 plug guide chamber (standard RJ45 plug = 11.68 mm)
+  const latchHw = 3.40;   // 6.80 mm top latch tab slot (standard RJ45 clip = 6.20 mm)
+  const zBot = PORT_ZERO_Z - 0.4;       // 5.20 mm
+  const zPcbTop = PORT_ZERO_Z + 5.8;    // 11.40 mm (just above PCB top surface!)
+  const zBodyTop = PORT_ZERO_Z + 11.4;  // 17.00 mm (locks the top shoulders of the RJ45 plug!)
+  const zLatchTop = PORT_ZERO_Z + 13.6; // 19.20 mm (clearance for latch tab!)
   return makePolyHoleCW([
-    [cx - hw, zBot],
-    [cx + hw, zBot],
-    [cx + hw, zBodyTop],
+    [cx - hwBase, zBot],
+    [cx + hwBase, zBot],
+    [cx + hwBase, zPcbTop],
+    [cx + hwPlug, zPcbTop],
+    [cx + hwPlug, zBodyTop],
     [cx + latchHw, zBodyTop],
     [cx + latchHw, zLatchTop],
     [cx - latchHw, zLatchTop],
     [cx - latchHw, zBodyTop],
-    [cx - hw, zBodyTop],
+    [cx - hwPlug, zBodyTop],
+    [cx - hwPlug, zPcbTop],
+    [cx - hwBase, zPcbTop],
   ], cx * 2.3);
 }
 
@@ -614,8 +632,8 @@ function buildBaseQuadrant(qx, qy) {
       [xMax - 0.5, 142.0],
     ]), zTop - 2.0, 0.05, 1));
 
-    // Internal Thermal Air-Dam Wall next to Blower Fan (outside H_fan_top at X = 189.10 -> placed at X = 195.5..198.5!)
-    parts.push(createWallBox(195.5, -2.2, 198.5, 68.0, z0, 20.5));
+    // Internal Thermal Air-Dam Wall next to Blower Fan (starts inside inner wall Y = -0.7..68.0!)
+    parts.push(createWallBox(195.5, yMin + w - 0.3, 198.5, 68.0, z0, 20.5));
 
     // Q2 45° Chamfer Corner Wall
     parts.push(extrudeShapeZ(makePolyShapeCCW([
@@ -760,9 +778,20 @@ function buildBaseQuadrant(qx, qy) {
     }
   }
 
-  // Internal M3 Wall Bolt Flanges at Perimeter Wall Split Ends (above PCB Z=12.5..22.5 so they never touch PCB!)
+  // Internal M3 Wall Bolt Flanges at Perimeter Wall Split Ends:
+  // On Q1/Q2 Rear I/O Wall (at X = 90.00): keep flange compact (3.5 mm wide in X = [86.45..89.95] & [90.05..93.55],
+  // 7.5 mm deep in Y, and Z = 15.0 .. 22.8 mm) so it NEVER overhangs the RJ45 cutout (which ends at X = 86.21) and clears PCB & VGA 100%!
   if (qy === 0) {
-    parts.push(createInternalWallBoltFlange(xSplit, yMin + w - 0.3, true, xSide, 12.5, 22.5));
+    const x0 = xSide < 0 ? xSplit - 3.55 : xSplit + 0.05;
+    const x1 = xSide < 0 ? xSplit - 0.05 : xSplit + 3.55;
+    const rearFlangeYZ = new THREE.Shape([
+      new THREE.Vector2(yMin + w - 0.3, 15.0),
+      new THREE.Vector2(yMin + w + 7.5, 15.0),
+      new THREE.Vector2(yMin + w + 7.5, 22.8),
+      new THREE.Vector2(yMin + w - 0.3, 22.8),
+    ]);
+    rearFlangeYZ.holes.push(makeCircleHole(yMin + w + 3.8, 19.0, 1.60, 16));
+    parts.push(extrudeWallYZ(rearFlangeYZ, x0, x1));
   } else {
     parts.push(createInternalWallBoltFlange(xSplit, yMax - w - 10.2, true, xSide, 4.0, 22.5));
   }
@@ -945,7 +974,7 @@ function buildArmorLidQuadrant(qx, qy) {
   const xSide = qx === 0 ? -1 : 1;
   const ySide = qy === 0 ? -1 : 1;
 
-  const vRailY0 = qy === 0 ? 12.0 : ySplit + 9.0;
+  const vRailY0 = qy === 0 ? 10.5 : ySplit + 9.0;
   const vRailY1 = qy === 0 ? ySplit - 9.0 : 308.0;
   const vRailProfileXZ = new THREE.Shape(xSide < 0 ? [
     new THREE.Vector2(xSplit - 4.8, 3.3),
@@ -1001,7 +1030,7 @@ function buildSeamCoversAndConnectorsKit() {
   //   vRail upper: 308.0 - 158.5 = 149.5 -> 147 mm
   //   hRail left:  81.0 - (-24.0) = 105.0 -> 102 mm
   //   hRail right: 192.0 - 99.0 = 93.0 -> 91 mm
-  const lengths = [126.0, 147.0, 102.0, 91.0];
+  const lengths = [128.0, 147.0, 102.0, 91.0];
   lengths.forEach((len, idx) => {
     const strip = makeDovetailCoverStrip(len);
     strip.translate(-68 + idx * 22, 0, 0);
