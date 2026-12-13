@@ -163,6 +163,17 @@ function createStandoffBoss(cx, cy, outerR, innerHoleR, zMin, zMax, segments = 1
   return extrudeShapeZ(s, zMax - zMin, zMin, 1);
 }
 
+/**
+ * Calibrated Standoff Boss specifically engineered for **M2 × 6 mm** laptop screws in FDM 3D printing!
+ * - Main pilot shaft (`zMin .. zMax - 0.55`): `innerHoleR = 0.925 mm` (**Ø 1.85 mm** CAD -> ~1.68 mm printed bore on 0.4 mm nozzle, ideal for M2 × 0.4 mm pitch!).
+ * - Top lead-in collar (`zMax - 0.65 .. zMax`): `innerHoleR = 1.12 mm` (**Ø 2.24 mm** entry guide so the M2 × 6 mm screw centers and bites straight every time!).
+ */
+function createM2StandoffBoss(cx, cy, outerR, zMin, zMax, segments = 20) {
+  const mainBody = createStandoffBoss(cx, cy, outerR, 0.925, zMin, zMax - 0.55, segments);
+  const topGuide = createStandoffBoss(cx, cy, outerR - 0.04, 1.12, zMax - 0.65, zMax, segments);
+  return [mainBody, topGuide];
+}
+
 function createWallBox(xMin, yMin, xMax, yMax, zMin, zMax) {
   return primitiveTools.createBoxGeometryFromBase(
     new THREE.Vector3((xMin + xMax) / 2, (yMin + yMax) / 2, zMin),
@@ -742,22 +753,28 @@ function buildBaseQuadrant(qx, qy) {
   }
 
   // 3) Assign Caliper-Verified Standoffs belonging strictly to this Quadrant!
+  //    CRITICAL HARDWARE SPEC: All internal board/fan/HDD/speaker screws are **M2 × 6 mm**!
+  //    - For M2 × 6 mm direct self-threading in FDM (Bambu A1 Mini 0.4 mm nozzle, PLA/PETG):
+  //        * CAD Pilot Hole Diameter = **Ø 1.85 mm** (`innerHoleR = 0.925 mm`), which slices/prints at ~1.65–1.72 mm inner diameter —
+  //          right between M2 minor diameter (1.57 mm) and M2 major diameter (2.00 mm) for strong thread bite!
+  //        * Plus a **0.5 mm deep × Ø 2.30 mm top lead-in chamfer** (`createM2StandoffBoss`) so every M2 × 6 mm screw starts straight and effortlessly!
+  //        * Standoff height above floor = `9.60 - 3.40 = 6.20 mm` -> an M2 × 6 mm screw through the 1.6 mm PCB penetrates `4.4 mm` into the `6.2 mm` boss (1.8 mm solid floor safety margin, zero bottoming-out!).
   const inQuad = (px, py) => (
     (qx === 0 ? px < xSplit : px >= xSplit) &&
     (qy === 0 ? py < ySplit : py >= ySplit)
   );
 
   for (const [mx, my] of MB_STANDOFFS) {
-    if (inQuad(mx, my)) parts.push(createStandoffBoss(mx, my, 3.6, 1.15, z0, CHASSIS.pcbMountZ));
+    if (inQuad(mx, my)) parts.push(...createM2StandoffBoss(mx, my, 3.4, z0, CHASSIS.pcbMountZ));
   }
   for (const [hx, hy] of HDD_STANDOFFS) {
-    if (inQuad(hx, hy)) parts.push(createStandoffBoss(hx, hy, 3.8, 1.2, z0, CHASSIS.pcbMountZ));
+    if (inQuad(hx, hy)) parts.push(...createM2StandoffBoss(hx, hy, 3.6, z0, CHASSIS.pcbMountZ));
   }
   for (const [fx, fy] of FAN_STANDOFFS) {
-    if (inQuad(fx, fy)) parts.push(createStandoffBoss(fx, fy, 3.4, 1.15, z0, CHASSIS.pcbMountZ));
+    if (inQuad(fx, fy)) parts.push(...createM2StandoffBoss(fx, fy, 3.3, z0, CHASSIS.pcbMountZ));
   }
   for (const [sx, sy] of SPEAKER_STANDOFFS) {
-    if (inQuad(sx, sy)) parts.push(createStandoffBoss(sx, sy, 3.3, 1.15, z0, 8.4));
+    if (inQuad(sx, sy)) parts.push(...createM2StandoffBoss(sx, sy, 3.3, z0, 8.6));
   }
   for (const [lx, ly] of LID_SCREW_COORDS) {
     if (inQuad(lx, ly)) parts.push(createStandoffBoss(lx, ly, 4.5, 1.4, z0, zTop));

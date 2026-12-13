@@ -181,6 +181,12 @@ function createStandoffBoss(cx, cy, outerR, innerHoleR, zMin, zMax, segments = 1
   return extrudeShapeZ(s, zMax - zMin, zMin, 1);
 }
 
+function createM2StandoffBoss(cx, cy, outerR, zMin, zMax, segments = 20) {
+  const mainBody = createStandoffBoss(cx, cy, outerR, 0.925, zMin, zMax - 0.55, segments);
+  const topGuide = createStandoffBoss(cx, cy, outerR - 0.04, 1.12, zMax - 0.65, zMax, segments);
+  return [mainBody, topGuide];
+}
+
 function createWallBox(xMin, yMin, xMax, yMax, zMin, zMax) {
   return primitiveTools.createBoxGeometryFromBase(
     new THREE.Vector3((xMin + xMax) / 2, (yMin + yMax) / 2, zMin),
@@ -562,21 +568,21 @@ function buildInternalMounts() {
   const zFloor = CHASSIS.floorZ - 0.3;
 
   for (const [mx, my] of MB_STANDOFFS) {
-    mounts.push(createStandoffBoss(mx, my, 3.6, 1.15, zFloor, CHASSIS.pcbMountZ));
+    mounts.push(...createM2StandoffBoss(mx, my, 3.4, zFloor, CHASSIS.pcbMountZ));
   }
   for (const [hx, hy] of HDD_STANDOFFS) {
-    mounts.push(createStandoffBoss(hx, hy, 3.8, 1.2, zFloor, CHASSIS.pcbMountZ));
+    mounts.push(...createM2StandoffBoss(hx, hy, 3.6, zFloor, CHASSIS.pcbMountZ));
   }
   mounts.push(createWallBox(81.8, 206, 84.5, 294, zFloor, 14.5));
 
   for (const [fx, fy] of FAN_STANDOFFS) {
-    mounts.push(createStandoffBoss(fx, fy, 3.4, 1.15, zFloor, CHASSIS.pcbMountZ));
+    mounts.push(...createM2StandoffBoss(fx, fy, 3.3, zFloor, CHASSIS.pcbMountZ));
   }
   // Thermal Air-Dam Wall next to Blower Fan
   mounts.push(createWallBox(195.5, CHASSIS.yMin + CHASSIS.wall - 0.3, 198.5, 68.0, zFloor, 20.5));
 
   for (const [sx, sy] of SPEAKER_STANDOFFS) {
-    mounts.push(createStandoffBoss(sx, sy, 3.3, 1.15, zFloor, 8.4));
+    mounts.push(...createM2StandoffBoss(sx, sy, 3.3, zFloor, 8.6));
   }
   for (const [lx, ly] of LID_SCREW_COORDS) {
     mounts.push(createStandoffBoss(lx, ly, 4.5, 1.4, zFloor, CHASSIS.baseTopZ));
