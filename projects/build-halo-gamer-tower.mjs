@@ -676,6 +676,25 @@ function buildForerunnerArmorLid(zOffset = 0) {
   const armorParts = [];
   const zArmor0 = zOffset + baseThick - 0.3;
 
+  // Reference-image signature: raised cross energy rails and an octagonal central seal.
+  // These are distinct shells in the lid STL and can be painted cyan in the slicer.
+  const railHalf = 3.4;
+  const addFaceRail = (pts) => armorParts.push(extrudeShapeZ(makePolyShapeCCW(pts), 2.0, zArmor0, 1));
+  addFaceRail([[90 - railHalf, -4.8 + 13], [90 + railHalf, -4.8 + 13], [90 + railHalf, 149.5 - 18], [90 - railHalf, 149.5 - 18]]);
+  addFaceRail([[90 - railHalf, 149.5 + 18], [90 + railHalf, 149.5 + 18], [90 + railHalf, 320 - 13], [90 - railHalf, 320 - 13]]);
+  addFaceRail([[-41 + 13, 149.5 - railHalf], [90 - 18, 149.5 - railHalf], [90 - 18, 149.5 + railHalf], [-41 + 13, 149.5 + railHalf]]);
+  addFaceRail([[90 + 18, 149.5 - railHalf], [219 - 13, 149.5 - railHalf], [219 - 13, 149.5 + railHalf], [90 + 18, 149.5 + railHalf]]);
+  const medallion = new THREE.Shape();
+  const mx = 90, my = 149.5;
+  for (let i = 0; i < 8; i++) {
+    const a = Math.PI / 8 + i * Math.PI / 4;
+    const px = mx + Math.cos(a) * 18, py = my + Math.sin(a) * 18;
+    if (i === 0) medallion.moveTo(px, py); else medallion.lineTo(px, py);
+  }
+  medallion.closePath();
+  medallion.holes.push(makeHexHoleCW(mx, my, 11, 779));
+  armorParts.push(extrudeShapeZ(medallion, 2.8, zArmor0, 1));
+
   // 1) Iconic Halo Ring / Hexagonal Turbine Shroud Bezel around the Fan (161.9, 61.9)
   const ringOuterR = 37.5;
   const ringInnerR = 31.8;

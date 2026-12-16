@@ -839,6 +839,48 @@ function buildArmorLidQuadrant(qx, qy) {
 
   const zArmor0 = baseThick - 0.3;
 
+  // Reference-render face armor: a raised, cross-shaped energy rail (split into four
+  // quadrant segments) plus four octagonal medallion sectors. The rails are separate
+  // bodies inside each lid STL so they can be assigned cyan filament in Bambu Studio.
+  const addFaceRail = (points) => parts.push(extrudeShapeZ(makePolyShapeCCW(points), 2.0, zArmor0, 1));
+  const railWidth = 6.8;
+  const railX0 = qx === 0 ? xSplit - railWidth : xSplit + 0.2;
+  const railX1 = qx === 0 ? xSplit - 0.2 : xSplit + railWidth;
+  const railY0 = qy === 0 ? ySplit - railWidth : ySplit + 0.2;
+  const railY1 = qy === 0 ? ySplit - 0.2 : ySplit + railWidth;
+  if (qy === 0) addFaceRail([
+    [railX0, CHASSIS.yMin + 13], [railX1, CHASSIS.yMin + 13],
+    [railX1, CHASSIS.ySplit - 18], [railX0, CHASSIS.ySplit - 18],
+  ]);
+  else addFaceRail([
+    [railX0, CHASSIS.ySplit + 18], [railX1, CHASSIS.ySplit + 18],
+    [railX1, CHASSIS.yMax - 13], [railX0, CHASSIS.yMax - 13],
+  ]);
+  if (qx === 0) addFaceRail([
+    [CHASSIS.xMin + 13, railY0], [xSplit - 18, railY0],
+    [xSplit - 18, railY1], [CHASSIS.xMin + 13, railY1],
+  ]);
+  else addFaceRail([
+    [xSplit + 18, railY0], [CHASSIS.xMax - 13, railY0],
+    [CHASSIS.xMax - 13, railY1], [xSplit + 18, railY1],
+  ]);
+
+  // Octagonal Reclaimer medallion: four quarter-ring pieces meet cleanly at the seam.
+  const hubCx = xSplit, hubCy = ySplit;
+  const angleRanges = qx === 0
+    ? (qy === 0 ? [Math.PI, 1.5 * Math.PI] : [0.5 * Math.PI, Math.PI])
+    : (qy === 0 ? [1.5 * Math.PI, 2 * Math.PI] : [0, 0.5 * Math.PI]);
+  const ringPts = [];
+  for (let i = 0; i <= 8; i += 1) {
+    const a = angleRanges[0] + (angleRanges[1] - angleRanges[0]) * i / 8;
+    ringPts.push([hubCx + Math.cos(a) * 18, hubCy + Math.sin(a) * 18]);
+  }
+  for (let i = 8; i >= 0; i -= 1) {
+    const a = angleRanges[0] + (angleRanges[1] - angleRanges[0]) * i / 8;
+    ringPts.push([hubCx + Math.cos(a) * 11, hubCy + Math.sin(a) * 11]);
+  }
+  parts.push(extrudeShapeZ(makePolyShapeCCW(ringPts), 2.8, zArmor0, 1));
+
   if (qx === 0 && qy === 0) {
     for (let i = 0; i < 4; i += 1) {
       const yb = 88 + i * 13.5;
@@ -1155,28 +1197,28 @@ const sequenceSpecs = [
   {
     step: '05',
     slug: '05-tampa-q1-armadura-cpu-esq',
-    title: 'Tampa Armadura Q1 — Aletas Chevron CPU/RAM + Blindagem Inferior',
+    title: 'Tampa Armadura Q1 — Aletas Chevron + Segmento da Cruz Forerunner (pintar ciano no fatiador)',
     rawParts: buildArmorLidQuadrant(0, 0),
     previewOffset: [-75, -90, 42],
   },
   {
     step: '06',
     slug: '06-tampa-q2-turbina-halo-cooler',
-    title: 'Tampa Armadura Q2 — Turbina Hexagonal Halo Reclaimer + Aletas Cooler',
+    title: 'Tampa Armadura Q2 — Turbina Octogonal/Colmeia + Cruz Forerunner (pintar ciano no fatiador)',
     rawParts: buildArmorLidQuadrant(1, 0),
     previewOffset: [75, -90, 42],
   },
   {
     step: '07',
     slug: '07-tampa-q3-armadura-hd',
-    title: 'Tampa Armadura Q3 — Guelras Alienígenas do HD + Blindagem Lateral',
+    title: 'Tampa Armadura Q3 — Guelras Alienígenas + Segmento da Cruz Forerunner (pintar ciano no fatiador)',
     rawParts: buildArmorLidQuadrant(0, 1),
     previewOffset: [-75, 90, 42],
   },
   {
     step: '08',
     slug: '08-tampa-q4-monolito-forerunner',
-    title: 'Tampa Armadura Q4 — Exoesqueleto Monolito Halo + Brasão Reclaimer',
+    title: 'Tampa Armadura Q4 — Monólito Halo + Medalhão Octogonal Central + Cruz Forerunner',
     rawParts: buildArmorLidQuadrant(1, 1),
     previewOffset: [75, 90, 42],
   },
