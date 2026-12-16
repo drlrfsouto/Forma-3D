@@ -695,6 +695,19 @@ function buildForerunnerArmorLid(zOffset = 0) {
   medallion.holes.push(makeHexHoleCW(mx, my, 11, 779));
   armorParts.push(extrudeShapeZ(medallion, 2.8, zArmor0, 1));
 
+  // Raised perimeter frame matching the broad inset armor border in the reference image.
+  const fx0 = CHASSIS.xMin + 14, fx1 = CHASSIS.xMax - 14;
+  const fy0 = CHASSIS.yMin + 14, fy1 = CHASSIS.yMax - 14;
+  const framePieces = [
+    [[CHASSIS.xMin + 1, fy0], [CHASSIS.xMin + 4.2, fy0], [CHASSIS.xMin + 4.2, fy1], [CHASSIS.xMin + 1, fy1]],
+    [[CHASSIS.xMax - 4.2, fy0], [CHASSIS.xMax - 1, fy0], [CHASSIS.xMax - 1, fy1], [CHASSIS.xMax - 4.2, fy1]],
+    [[fx0, CHASSIS.yMin + 1], [fx1, CHASSIS.yMin + 1], [fx1, CHASSIS.yMin + 4.2], [fx0, CHASSIS.yMin + 4.2]],
+    [[fx0, CHASSIS.yMax - 4.2], [fx1, CHASSIS.yMax - 4.2], [fx1, CHASSIS.yMax - 1], [fx0, CHASSIS.yMax - 1]],
+  ];
+  for (const pts of framePieces) {
+    armorParts.push(extrudeShapeZ(makePolyShapeCCW(pts), 1.8, zArmor0, 1));
+  }
+
   // 1) Iconic Halo Ring / Hexagonal Turbine Shroud Bezel around the Fan (161.9, 61.9)
   const ringOuterR = 37.5;
   const ringInnerR = 31.8;

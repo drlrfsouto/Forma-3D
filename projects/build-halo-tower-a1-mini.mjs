@@ -881,6 +881,30 @@ function buildArmorLidQuadrant(qx, qy) {
   }
   parts.push(extrudeShapeZ(makePolyShapeCCW(ringPts), 2.8, zArmor0, 1));
 
+  // Sculpted outer armor perimeter like the broad framed panels in the reference.
+  // Keep a generous 12 mm inset around corner screws and chamfers; these ribs sit on
+  // the decorative face only and never alter motherboard/I-O fit.
+  const frameY0 = qy === 0 ? CHASSIS.yMin + 14 : ySplit + 0.3;
+  const frameY1 = qy === 0 ? ySplit - 0.3 : CHASSIS.yMax - 14;
+  const frameX0 = qx === 0 ? CHASSIS.xMin + 14 : xSplit + 0.3;
+  const frameX1 = qx === 0 ? xSplit - 0.3 : CHASSIS.xMax - 14;
+  if (qx === 0) addFaceRail([
+    [CHASSIS.xMin + 1.0, frameY0], [CHASSIS.xMin + 4.2, frameY0],
+    [CHASSIS.xMin + 4.2, frameY1], [CHASSIS.xMin + 1.0, frameY1],
+  ]);
+  if (qx === 1) addFaceRail([
+    [CHASSIS.xMax - 4.2, frameY0], [CHASSIS.xMax - 1.0, frameY0],
+    [CHASSIS.xMax - 1.0, frameY1], [CHASSIS.xMax - 4.2, frameY1],
+  ]);
+  if (qy === 0) addFaceRail([
+    [frameX0, CHASSIS.yMin + 1], [frameX1, CHASSIS.yMin + 1],
+    [frameX1, CHASSIS.yMin + 4.2], [frameX0, CHASSIS.yMin + 4.2],
+  ]);
+  if (qy === 1) addFaceRail([
+    [frameX0, CHASSIS.yMax - 4.2], [frameX1, CHASSIS.yMax - 4.2],
+    [frameX1, CHASSIS.yMax - 1], [frameX0, CHASSIS.yMax - 1],
+  ]);
+
   if (qx === 0 && qy === 0) {
     for (let i = 0; i < 4; i += 1) {
       const yb = 88 + i * 13.5;
