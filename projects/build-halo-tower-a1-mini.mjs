@@ -905,6 +905,38 @@ function buildArmorLidQuadrant(qx, qy) {
     [frameX1, CHASSIS.yMax - 1], [frameX0, CHASSIS.yMax - 1],
   ]);
 
+  // Broad 3D armor facets give each quadrant the layered plate language of the
+  // reference. Deliberately placed in measured clear zones; openings and screw map stay intact.
+  const addFacet = (outer, inner = null, height = 2.8) => {
+    const facet = makePolyShapeCCW(outer);
+    if (inner) facet.holes.push(makePolyHoleCW(inner, 820 + qx * 13 + qy * 19));
+    parts.push(extrudeShapeZ(facet, height, zArmor0, 1));
+  };
+  if (qx === 0 && qy === 0) {
+    addFacet([[5, 18], [77, 18], [77, 72], [61, 86], [13, 78], [5, 62]],
+      [[12, 28], [68, 28], [68, 66], [57, 77], [17, 70], [12, 59]], 3.0);
+  }
+  if (qx === 1 && qy === 0) {
+    const fanArmorRing = new THREE.Shape();
+    for (let i = 0; i < 8; i += 1) {
+      const a = Math.PI / 8 + i * Math.PI / 4;
+      const px = 154.5 + Math.cos(a) * 46, py = 56.5 + Math.sin(a) * 46;
+      if (i === 0) fanArmorRing.moveTo(px, py); else fanArmorRing.lineTo(px, py);
+    }
+    fanArmorRing.closePath();
+    fanArmorRing.holes.push(makeCircleHole(154.5, 56.5, 41, 32));
+    parts.push(extrudeShapeZ(fanArmorRing, 2.2, zArmor0, 1));
+    addFacet([[145, 106], [205, 106], [205, 139], [190, 145], [151, 138]],
+      [[151, 112], [198, 112], [198, 134], [189, 139], [156, 133]], 3.2);
+  }
+  if (qx === 0 && qy === 1) {
+    addFacet([[5, 184], [28, 188], [28, 202], [6, 198]], null, 2.0);
+  }
+  if (qx === 1 && qy === 1) {
+    addFacet([[101, 190], [205, 190], [205, 205], [111, 205]],
+      [[108, 194], [198, 194], [198, 200], [114, 200]], 2.0);
+  }
+
   if (qx === 0 && qy === 0) {
     for (let i = 0; i < 4; i += 1) {
       const yb = 88 + i * 13.5;

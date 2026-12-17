@@ -708,6 +708,29 @@ function buildForerunnerArmorLid(zOffset = 0) {
     armorParts.push(extrudeShapeZ(makePolyShapeCCW(pts), 1.8, zArmor0, 1));
   }
 
+  // Large interlocking outer armor facets, intentionally clear of calibrated apertures.
+  const addFacet = (outer, inner = null, height = 2.8) => {
+    const facet = makePolyShapeCCW(outer);
+    if (inner) facet.holes.push(makePolyHoleCW(inner, 827));
+    armorParts.push(extrudeShapeZ(facet, height, zArmor0, 1));
+  };
+  addFacet([[5, 18], [77, 18], [77, 72], [61, 86], [13, 78], [5, 62]],
+    [[12, 28], [68, 28], [68, 66], [57, 77], [17, 70], [12, 59]], 3.0);
+  const fanArmorRing = new THREE.Shape();
+  for (let i = 0; i < 8; i += 1) {
+    const a = Math.PI / 8 + i * Math.PI / 4;
+    const px = fanCx + Math.cos(a) * 46, py = fanCy + Math.sin(a) * 46;
+    if (i === 0) fanArmorRing.moveTo(px, py); else fanArmorRing.lineTo(px, py);
+  }
+  fanArmorRing.closePath();
+  fanArmorRing.holes.push(makeCircleHole(fanCx, fanCy, 41, 32));
+  armorParts.push(extrudeShapeZ(fanArmorRing, 2.2, zArmor0, 1));
+  addFacet([[145, 106], [205, 106], [205, 139], [190, 145], [151, 138]],
+    [[151, 112], [198, 112], [198, 134], [189, 139], [156, 133]], 3.2);
+  addFacet([[5, 184], [28, 188], [28, 202], [6, 198]], null, 2.0);
+  addFacet([[101, 190], [205, 190], [205, 205], [111, 205]],
+    [[108, 194], [198, 194], [198, 200], [114, 200]], 2.0);
+
   // 1) Iconic Halo Ring / Hexagonal Turbine Shroud Bezel around the Fan (161.9, 61.9)
   const ringOuterR = 37.5;
   const ringInnerR = 31.8;
