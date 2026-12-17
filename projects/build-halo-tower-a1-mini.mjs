@@ -1313,7 +1313,6 @@ for (const item of sequenceSpecs) {
 
 const fullKitPreview = geometryTools.combineGeometries(explodedPreviewGeoms);
 const projectPath = path.join(rootDir, 'projects', 'torre-gamer-halo-a1-mini-kit.forma3d.json');
-const publicProjectPath = path.join(rootDir, 'public', 'default-project.forma3d.json');
 
 const cameraConfig = {
   position: [260, -430, 310],
@@ -1327,11 +1326,10 @@ saveForma3DProject(fullKitPreview, projectPath, {
   camera: cameraConfig,
 });
 
-saveForma3DProject(fullKitPreview, publicProjectPath, {
-  name: 'torre-gamer-halo-a1-mini-kit',
-  objectNames,
-  camera: cameraConfig,
-});
+// Keep the default editor scene focused on the assembled tower (written by
+// build-halo-gamer-tower.mjs). The intentionally laid-out/offset print-kit preview
+// belongs only in the dedicated A1 Mini project; overwriting public/default here
+// made the editor open with the lid/base plates flat and separated, like a print bed.
 
 console.log('=== BAMBU LAB A1 MINI (180x180x180 mm) CALIBRATED PRINT SEQUENCE ===');
 console.table(summaryRows);
