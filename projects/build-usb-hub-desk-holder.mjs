@@ -36,13 +36,24 @@ function wallWithYHoles(x0,x1,z0,z1,y0,y1,holeXs,holeZ,r) {
   g.rotateX(Math.PI/2); g.translate(0,y1,0);
   return primitiveTools.normalizeGeometry(g);
 }
-function hexPocketY(cx,cz,r,yStart,yEnd,n=6) {
+function hexRingAlongY(cx,cz,outerR,innerR,y0,y1) {
   const s=new THREE.Shape();
-  for(let i=0;i<n;i++){const a=Math.PI/6+i*2*Math.PI/n,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;i?s.lineTo(x,z):s.moveTo(x,z);}
+  for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3,x=cx+Math.cos(a)*outerR,z=cz+Math.sin(a)*outerR;i?s.lineTo(x,z):s.moveTo(x,z);}
   s.closePath();
-  const g=new THREE.ExtrudeGeometry(s,{depth:yEnd-yStart,bevelEnabled:false,steps:1});
-  g.rotateX(Math.PI/2); g.translate(0,yEnd,0);
-  return primitiveTools.normalizeGeometry(g);
+  const hole=new THREE.Path();
+  for(let i=5;i>=0;i--){const a=Math.PI/6+i*Math.PI/3,x=cx+Math.cos(a)*innerR,z=cz+Math.sin(a)*innerR;i===5?hole.moveTo(x,z):hole.lineTo(x,z);}
+  hole.closePath();s.holes.push(hole);
+  const g=new THREE.ExtrudeGeometry(s,{depth:y1-y0,bevelEnabled:false,steps:1});
+  g.rotateX(Math.PI/2);g.translate(0,y1,0);return primitiveTools.normalizeGeometry(g);
+}
+function ringAlongY(cx,cz,outerR,innerR,y0,y1,n=32) {
+  const s=new THREE.Shape();
+  for(let i=0;i<n;i++){const a=i*2*Math.PI/n,x=cx+Math.cos(a)*outerR,z=cz+Math.sin(a)*outerR;i?s.lineTo(x,z):s.moveTo(x,z);}s.closePath();
+  const h=new THREE.Path();for(let i=n-1;i>=0;i--){const a=i*2*Math.PI/n,x=cx+Math.cos(a)*innerR,z=cz+Math.sin(a)*innerR;i===n-1?h.moveTo(x,z):h.lineTo(x,z);}h.closePath();s.holes.push(h);
+  const g=new THREE.ExtrudeGeometry(s,{depth:y1-y0,bevelEnabled:false,steps:1});g.rotateX(Math.PI/2);g.translate(0,y1,0);return primitiveTools.normalizeGeometry(g);
+}
+function yCylinder(cx,cz,r,y0,y1,segments=24) {
+  const g=new THREE.CylinderGeometry(r,r,y1-y0,segments);g.translate(cx,(y0+y1)/2,cz);return primitiveTools.normalizeGeometry(g);
 }
 function manifold(geoms) {
   const combined=geometryTools.combineGeometries(geoms);
@@ -71,10 +82,11 @@ const trayParts=[
 function xhubStop(){return hubX0-1.2;}
 function xhubStopR(){return hubX1+1.2;}
 
-// Edge-clamp: top foot rests on tabletop. A vertical outer jaw bears against the
-// exposed edge; two horizontal M5×40 thumb screws with M5 nuts press on the edge.
-// No hook or access underneath the table is required.
-const jawY0=-8, jawY1=2;
+// Edge clamp: top foot rests on tabletop; jaw sits flush with the vertical edge (Y=0).
+// Two horizontal M5 thumb screws drive soft printed shoes onto the desk edge.
+// Captive-nut cages are separate printable parts; requires 2 M5 nuts + 2 M5x12 screws.
+// No access underneath the tabletop is needed.
+const jawY0=-8, jawY1=0;
 const jawBottom=-31.5, jawTop=TRAY.base+3.0;
 const screwXs=[-38,38];
 const screwZs=[-13.75,-13.75];
@@ -87,23 +99,31 @@ const gussets=[
   box(xmax-11,-7,-3,xmax-4,8,TRAY.base+2),
 ];
 
-// Print separate clamp jaw face-down for stronger layer orientation; tray+reinforcement
-// is a single printable part. Include separate protective pressure pads as simple plates.
+// Separate watertight printable bodies. Glue the fences and gussets to their mating surfaces.
 const tray=manifold(trayParts);
 const clamp=manifold(jawParts);
-const padParts=[box(-32,-1,-1,32,1,1),box(-32,-1,-1,32,1,1)];
-// Use individual named mesh bodies; STL files avoid implying multi-material colors.
+const cages=manifold(screwXs.map(x=>hexRingAlongY(x,screwZs[0],6.5,4.7,-12.5,-8.0)));
+const pads=manifold(screwXs.map(x=>ringAlongY(x,screwZs[0],5.5,2.65,-2.0,-0.8)));
 const trayPath=path.join(outDir,'01-bandeja-cabecote-hub.stl');
 const jawPath=path.join(outDir,'02-mordaca-borda-mesa.stl');
+const cagePath=path.join(outDir,'03-gaiolas-porcas-m5.stl');
+const padPath=path.join(outDir,'04-sapatas-protecao-mesa.stl');
 saveStlFile(tray.geometry,trayPath,{binary:true});
 saveStlFile(clamp.geometry,jawPath,{binary:true});
+saveStlFile(cages.geometry,cagePath,{binary:true});
+saveStlFile(pads.geometry,padPath,{binary:true});
 
-const all=manifold([...trayParts,...jawParts,...gussets]);
+// Hardware geometry included only in the assembly preview (do not print these metal parts).
+const screwModels=screwXs.flatMap(x=>[
+  yCylinder(x,screwZs[0],2.45,-12.0,0.0),
+  yCylinder(x,screwZs[0],7.0,-16.0,-12.0),
+]);
+const all=manifold([...trayParts,...jawParts,...gussets,...screwModels]);
 const assembledPath=path.join(outDir,'suporte-hub-usb-montagem-preview.stl');
 saveStlFile(all.geometry,assembledPath,{binary:true});
 const projectPath=path.join(root,'projects','suporte-hub-usb-mesa.forma3d.json');
-const scene=geometryTools.combineGeometries([...trayParts,...jawParts,...gussets]);
-saveForma3DProject(scene,projectPath,{name:'suporte-hub-usb-mesa',objectNames:['Bandeja do hub USB','Mordaca lateral (fixar com 2 parafusos M5 x 40 + porcas M5)','Reforcos da mordaca']});
+const scene=geometryTools.combineGeometries([...trayParts,...jawParts,...gussets,...screwModels]);
+saveForma3DProject(scene,projectPath,{name:'suporte-hub-usb-mesa',objectNames:['Bandeja do hub USB','Mandíbula com passagens M5','Gaiolas capturadoras de porca M5','Sapatas de proteção impressas','Representação visual dos parafusos M5x12 (ferragens reais não impressas)']});
 
 console.log('USB hub desk holder — preliminary fit geometry');
 console.log(`Hub cavity: ${HUB.width+2*CLEAR} x ${HUB.depth+2*CLEAR} mm; table: ${TABLE.thickness} mm`);
